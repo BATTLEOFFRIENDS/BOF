@@ -235,150 +235,8 @@
     arena_theme: 'mt_default'
   };
 
-  // สร้างลวดลายหลังการ์ดแบบ SVG ความละเอียดสูงสำหรับแต่ละธีมธาตุ
-  function makeCardBackSvgDataUri(opts) {
-    const {
-      bg1 = '#0f172a',
-      bg2 = '#1e1b4b',
-      border = '#facc15',
-      accent = '#38bdf8',
-      glow = '#f59e0b',
-      symbol = '⚔️',
-      title = 'BOF',
-      pattern = 'circle'
-    } = opts || {};
-
-    let patternShapes = '';
-    if (pattern === 'dragon') {
-      patternShapes = `
-        <polygon points="150,36 244,120 210,210 150,165 90,210 56,120" fill="none" stroke="${accent}" stroke-width="3" opacity="0.55"/>
-        <polygon points="150,384 244,300 210,210 150,255 90,210 56,300" fill="none" stroke="${accent}" stroke-width="3" opacity="0.55"/>
-        <circle cx="150" cy="210" r="88" fill="none" stroke="${border}" stroke-width="3" stroke-dasharray="10 6"/>
-      `;
-    } else if (pattern === 'siam') {
-      patternShapes = `
-        <rect x="52" y="68" width="196" height="284" rx="14" fill="none" stroke="${border}" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.7"/>
-        <polygon points="150,55 235,210 150,365 65,210" fill="none" stroke="${accent}" stroke-width="3.5"/>
-        <polygon points="150,90 208,210 150,330 92,210" fill="none" stroke="${border}" stroke-width="2"/>
-      `;
-    } else if (pattern === 'cyber') {
-      patternShapes = `
-        <path d="M40,90 L110,90 L135,125 L165,125 L190,90 L260,90" fill="none" stroke="${accent}" stroke-width="3" opacity="0.75"/>
-        <path d="M40,330 L110,330 L135,295 L165,295 L190,330 L260,330" fill="none" stroke="${accent}" stroke-width="3" opacity="0.75"/>
-        <polygon points="150,110 236,160 236,260 150,310 64,260 64,160" fill="none" stroke="${border}" stroke-width="3"/>
-        <polygon points="150,132 216,170 216,250 150,288 84,250 84,170" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="8 4"/>
-      `;
-    } else if (pattern === 'abyss') {
-      patternShapes = `
-        <circle cx="150" cy="210" r="98" fill="none" stroke="${accent}" stroke-width="2.5" stroke-dasharray="4 6"/>
-        <polygon points="150,104 178,182 260,182 194,230 218,308 150,260 82,308 106,230 40,182 122,182" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.7"/>
-        <circle cx="150" cy="210" r="64" fill="#090314" stroke="${border}" stroke-width="3"/>
-      `;
-    } else if (pattern === 'sakura') {
-      patternShapes = `
-        <circle cx="150" cy="175" r="78" fill="${glow}" opacity="0.28"/>
-        <circle cx="150" cy="210" r="92" fill="none" stroke="${border}" stroke-width="2.5"/>
-        <path d="M60,320 Q150,250 240,320" fill="none" stroke="${accent}" stroke-width="3" opacity="0.7"/>
-        <circle cx="85" cy="115" r="6" fill="${accent}" opacity="0.8"/>
-        <circle cx="220" cy="135" r="5" fill="${border}" opacity="0.8"/>
-        <circle cx="95" cy="295" r="5" fill="${border}" opacity="0.8"/>
-        <circle cx="210" cy="280" r="7" fill="${accent}" opacity="0.8"/>
-      `;
-    } else if (pattern === 'prism') {
-      patternShapes = `
-        <polygon points="150,48 252,210 150,372 48,210" fill="none" stroke="#38bdf8" stroke-width="3"/>
-        <polygon points="150,78 232,210 150,342 68,210" fill="none" stroke="#f472b6" stroke-width="2.5"/>
-        <polygon points="62,122 238,122 150,346" fill="none" stroke="#fde047" stroke-width="2" opacity="0.75"/>
-        <polygon points="62,298 238,298 150,74" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.75"/>
-      `;
-    } else if (pattern === 'soulgem') {
-      patternShapes = `
-        <circle cx="150" cy="210" r="102" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="3 5"/>
-        <polygon points="150,85 180,165 265,165 198,215 224,295 150,248 76,295 102,215 35,165 120,165" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.8"/>
-        <polygon points="150,135 200,185 180,255 120,255 100,185" fill="none" stroke="${accent}" stroke-width="2"/>
-        <circle cx="150" cy="210" r="72" fill="none" stroke="${border}" stroke-width="2"/>
-      `;
-    } else if (pattern === 'blademaster') {
-      patternShapes = `
-        <circle cx="150" cy="210" r="95" fill="none" stroke="${border}" stroke-width="3" stroke-dasharray="14 6"/>
-        <line x1="75" y1="135" x2="225" y2="285" stroke="${accent}" stroke-width="3.5" stroke-linecap="round"/>
-        <line x1="225" y1="135" x2="75" y2="285" stroke="${accent}" stroke-width="3.5" stroke-linecap="round"/>
-        <polygon points="150,60 230,140 250,210 230,280 150,360 70,280 50,210 70,140" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.65"/>
-        <circle cx="150" cy="210" r="70" fill="none" stroke="${accent}" stroke-width="2"/>
-      `;
-    } else if (pattern === 'chaos') {
-      patternShapes = `
-        <rect x="60" y="80" width="180" height="260" rx="16" transform="rotate(12 150 210)" fill="none" stroke="${accent}" stroke-width="2.5" opacity="0.6"/>
-        <rect x="60" y="80" width="180" height="260" rx="16" transform="rotate(-12 150 210)" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.6"/>
-        <circle cx="150" cy="210" r="82" fill="none" stroke="${border}" stroke-width="3" stroke-dasharray="8 6"/>
-      `;
-    } else if (pattern === 'darkmatter') {
-      patternShapes = `
-        <circle cx="150" cy="210" r="105" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.5"/>
-        <circle cx="150" cy="210" r="85" fill="none" stroke="${accent}" stroke-width="3" stroke-dasharray="8 10"/>
-        <circle cx="150" cy="210" r="60" fill="none" stroke="${border}" stroke-width="2.5"/>
-        <ellipse cx="150" cy="210" rx="115" ry="42" transform="rotate(35 150 210)" fill="none" stroke="${accent}" stroke-width="2" opacity="0.7"/>
-        <ellipse cx="150" cy="210" rx="115" ry="42" transform="rotate(-35 150 210)" fill="none" stroke="${border}" stroke-width="2" opacity="0.7"/>
-      `;
-    } else {
-      patternShapes = `
-        <circle cx="150" cy="210" r="96" fill="none" stroke="${accent}" stroke-width="2.5" stroke-dasharray="12 6"/>
-        <circle cx="150" cy="210" r="76" fill="none" stroke="${border}" stroke-width="2"/>
-        <polygon points="150,92 222,210 150,328 78,210" fill="none" stroke="${border}" stroke-width="2.5" opacity="0.75"/>
-      `;
-    }
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bg1}"/>
-          <stop offset="50%" stop-color="${bg2}"/>
-          <stop offset="100%" stop-color="${bg1}"/>
-        </linearGradient>
-        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${border}"/>
-          <stop offset="35%" stop-color="#ffffff" stop-opacity="0.85"/>
-          <stop offset="55%" stop-color="${border}"/>
-          <stop offset="100%" stop-color="${glow}"/>
-        </linearGradient>
-        <radialGradient id="core" cx="50%" cy="50%" r="52%">
-          <stop offset="0%" stop-color="${glow}" stop-opacity="0.65"/>
-          <stop offset="55%" stop-color="${accent}" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="${bg1}" stop-opacity="0"/>
-        </radialGradient>
-        <pattern id="mesh" width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M10 0 L20 10 L10 20 L0 10 Z" fill="none" stroke="${accent}" stroke-width="0.6" opacity="0.12"/>
-        </pattern>
-        <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="3.5" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-      </defs>
-      <rect width="300" height="420" rx="22" fill="url(#bg)"/>
-      <rect x="8" y="8" width="284" height="404" rx="18" fill="url(#mesh)"/>
-      <rect x="12" y="12" width="276" height="396" rx="16" fill="none" stroke="url(#metal)" stroke-width="4.5"/>
-      <rect x="21" y="21" width="258" height="378" rx="12" fill="none" stroke="${accent}" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.75"/>
-      <circle cx="150" cy="210" r="134" fill="url(#core)"/>
-      <g stroke="url(#metal)" stroke-width="2.6" fill="none" stroke-linecap="round">
-        <path d="M26,56 L26,26 L56,26"/><path d="M244,26 L274,26 L274,56"/>
-        <path d="M26,364 L26,394 L56,394"/><path d="M244,394 L274,394 L274,364"/>
-      </g>
-      <circle cx="34" cy="34" r="4.5" fill="${glow}" filter="url(#glow)"/>
-      <circle cx="266" cy="34" r="4.5" fill="${glow}" filter="url(#glow)"/>
-      <circle cx="34" cy="386" r="4.5" fill="${glow}" filter="url(#glow)"/>
-      <circle cx="266" cy="386" r="4.5" fill="${glow}" filter="url(#glow)"/>
-      <g filter="url(#glow)">${patternShapes}</g>
-      <circle cx="150" cy="210" r="50" fill="none" stroke="${accent}" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.85"/>
-      <circle cx="150" cy="210" r="43" fill="${bg1}" stroke="url(#metal)" stroke-width="3.5" filter="url(#glow)"/>
-      <text x="150" y="224" text-anchor="middle" font-size="38">${symbol}</text>
-      <rect x="74" y="344" width="152" height="28" rx="14" fill="${bg1}" stroke="url(#metal)" stroke-width="2"/>
-      <text x="150" y="363" text-anchor="middle" fill="#fff" font-family="Kanit, sans-serif" font-weight="800" font-size="13.5" letter-spacing="2.2">${title}</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
   const COSMETIC_ITEMS = [
-    // 1. ลายหลังการ์ด (Card Backs — มีให้เลือกครบ 10 ลายที่ไม่ซ้ำกัน)
+    // 1. ลายหลังการ์ด (Card Backs — ภาพอาร์ตจริงครบทั้ง 13 ลาย)
     {
       id: 'cb_default',
       category: 'card_back',
@@ -420,10 +278,7 @@
       currency: 'coins',
       price: 1000,
       rarity: 'R',
-      image: makeCardBackSvgDataUri({
-        bg1: '#032215', bg2: '#065f46', border: '#a3e635', accent: '#34d399', glow: '#10b981',
-        symbol: '🦖', title: 'JURASSIC CORE', pattern: 'circle'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_emerald_dino.jpg',
       styleId: 'emerald'
     },
     {
@@ -456,10 +311,7 @@
       currency: 'coins',
       price: 1200,
       rarity: 'SR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#031326', bg2: '#0f2942', border: '#22d3ee', accent: '#f472b6', glow: '#06b6d4',
-        symbol: '⚡', title: 'CYBER MATRIX', pattern: 'cyber'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_cyber_matrix.jpg',
       styleId: 'cosmic'
     },
     {
@@ -470,10 +322,7 @@
       currency: 'shards',
       price: 300,
       rarity: 'SSR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#1a0618', bg2: '#4a0e2e', border: '#fda4af', accent: '#fb7185', glow: '#e11d48',
-        symbol: '🌸', title: 'BLOOD SAKURA', pattern: 'sakura'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_sakura_moon.jpg',
       styleId: 'crimson'
     },
     {
@@ -484,10 +333,7 @@
       currency: 'coins',
       price: 2000,
       rarity: 'SSR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#0f172a', bg2: '#311042', border: '#fde047', accent: '#38bdf8', glow: '#ec4899',
-        symbol: '👑', title: 'PRISMATIC SSR', pattern: 'prism'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_prismatic_holo.jpg',
       styleId: 'gold'
     },
     {
@@ -498,10 +344,7 @@
       currency: 'coins',
       price: 1100,
       rarity: 'SR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#260b24', bg2: '#58144b', border: '#f472b6', accent: '#c084fc', glow: '#fb7185',
-        symbol: '💎', title: 'SOUL GEM', pattern: 'soulgem'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_soul_gem.jpg',
       styleId: 'crimson'
     },
     {
@@ -512,10 +355,7 @@
       currency: 'coins',
       price: 1200,
       rarity: 'SR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#2a0c02', bg2: '#6c1e05', border: '#fbbf24', accent: '#ea580c', glow: '#f97316',
-        symbol: '⚔️', title: 'BLADEMASTER', pattern: 'blademaster'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_blademaster.jpg',
       styleId: 'crimson'
     },
     {
@@ -526,10 +366,7 @@
       currency: 'coins',
       price: 950,
       rarity: 'R',
-      image: makeCardBackSvgDataUri({
-        bg1: '#13122c', bg2: '#1f2868', border: '#38bdf8', accent: '#fb923c', glow: '#facc15',
-        symbol: '🧀', title: 'CHAOS OAT', pattern: 'chaos'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_chaos_oat.jpg',
       styleId: 'gold'
     },
     {
@@ -540,10 +377,7 @@
       currency: 'shards',
       price: 320,
       rarity: 'SSR',
-      image: makeCardBackSvgDataUri({
-        bg1: '#060417', bg2: '#1a0f3d', border: '#a855f7', accent: '#38bdf8', glow: '#c084fc',
-        symbol: '🌌', title: 'DARK MATTER', pattern: 'darkmatter'
-      }),
+      image: 'images/ด้านหลังการ์ด/cb_dark_matter.jpg',
       styleId: 'abyss'
     },
 
