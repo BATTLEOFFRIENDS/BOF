@@ -881,7 +881,7 @@
       price: 1100,
       rarity: 'SR',
       styleId: 'inferno',
-      previewBg: 'linear-gradient(135deg, #270a04, #7c2d12, #c2410c)'
+      previewBg: "url('images/mats/mt_inferno.jpg') center / cover no-repeat"
     },
     {
       id: 'mt_void',
@@ -2405,6 +2405,7 @@
       arena_theme: pick('arena_theme', 'mt_default')
     };
     const trying = Object.values(cosmeticTry).map(id => getCosmeticItemById(id)).filter(Boolean);
+    const tryingOwned = trying.filter(t => !!economy.ownedCosmetics[t.id] || t.currency === 'free');
     const accent = (COS_CATS.find(c => c.key === cosmeticFilterCat) || COS_CATS[0]).c;
     const slot = (cat, label, valueHTML, thumbHTML) => `
       <button type="button" class="cs-slot ${cosmeticFilterCat === cat ? 'is-on' : ''} ${cosmeticTry[cat] ? 'is-trying' : ''}" data-cos-jump="${cat}" style="--chip-c:${COS_CATS.find(c => c.key === cat).c}">
@@ -2416,10 +2417,14 @@
     container.innerHTML = `
       <div class="cs">
         <section class="cs-stage" aria-label="ชุดที่สวมอยู่">
-          <div class="cs-arena" style="background:${look.arena_theme ? look.arena_theme.previewBg : '#1b2048'};">
-            <div class="cs-arena-lines" aria-hidden="true"></div>
+          <div class="cs-arena" data-arena-style="${look.arena_theme ? look.arena_theme.styleId : 'default'}" style="background:${look.arena_theme ? look.arena_theme.previewBg : '#1b2048'};">
+            <div class="cs-arena-lines" aria-hidden="true">
+              <div class="cs-arena-slots"><span></span><span></span><span></span></div>
+            </div>
             <div class="cs-hero">
-              <img class="bof-cos-avatar-sample cs-avatar" data-frame="${look.frame ? look.frame.styleId : 'default'}" src="${avatarSrc}" alt="">
+              <div class="cs-avatar-pedestal">
+                <img class="bof-cos-avatar-sample cs-avatar" data-frame="${look.frame ? look.frame.styleId : 'default'}" src="${avatarSrc}" alt="">
+              </div>
               <span class="bof-user-title-pill" style="--title-color:${look.title ? look.title.color : '#94a3b8'};">${look.title ? look.title.badgeText : ''}</span>
               <b class="cs-name">${playerName}</b>
             </div>
@@ -2428,13 +2433,13 @@
               <img src="${look.card_back ? look.card_back.image : 'images/card-back.png'}" alt="">
               <img src="${look.card_back ? look.card_back.image : 'images/card-back.png'}" alt="">
             </div>
-            ${trying.length ? `<div class="cs-try-banner"><span>กำลังลอง: ${trying.map(t => t.name).join(', ')}</span><button type="button" class="cs-try-reset">กลับชุดเดิม</button></div>` : ''}
+            ${trying.length ? `<div class="cs-try-banner"><span>กำลังลอง: <b>${trying.map(t => t.name).join(', ')}</b></span><div class="cs-try-actions">${tryingOwned.length ? '<button type="button" class="cs-try-equip">✨ สวมใส่เลย</button>' : ''}<button type="button" class="cs-try-reset">กลับชุดเดิม</button></div></div>` : ''}
           </div>
           <div class="cs-slots">
             ${slot('card_back', 'หลังการ์ด', look.card_back ? look.card_back.name : '-', `<img src="${look.card_back ? look.card_back.image : ''}" alt="">`)}
             ${slot('frame', 'กรอบโปรไฟล์', look.frame ? look.frame.name : '-', `<img class="bof-cos-eq-mini-avatar" data-frame="${look.frame ? look.frame.styleId : 'default'}" src="${avatarSrc}" alt="">`)}
             ${slot('title', 'ฉายา', `<span style="color:${look.title ? look.title.color : '#fde047'}">${look.title ? look.title.badgeText : '-'}</span>`, '<i class="cs-ico-title"></i>')}
-            ${slot('arena_theme', 'สีสนาม', look.arena_theme ? look.arena_theme.name : '-', `<span class="cs-swatch" style="background:${look.arena_theme ? look.arena_theme.previewBg : '#1e293b'}"></span>`)}
+            ${slot('arena_theme', 'สนามประลอง', look.arena_theme ? look.arena_theme.name : '-', `<span class="cs-swatch" style="background:${look.arena_theme ? look.arena_theme.previewBg : '#1e293b'}"></span>`)}
           </div>
         </section>
 
@@ -2448,21 +2453,28 @@
             const canAfford = item.currency === 'coins'
               ? (economy.coins || 0) >= item.price
               : (item.currency === 'shards' ? (economy.shards || 0) >= item.price : true);
-            const catAccent = (COS_CATS.find(c => c.key === item.category) || COS_CATS[0]).c;
+            const catMeta = COS_CATS.find(c => c.key === item.category) || COS_CATS[0];
+            const catAccent = catMeta.c;
             const cur = item.currency === 'shards' ? SHARD_SVG : COIN_SVG;
             const action = isEquipped
-              ? '<span class="cs-state is-eq">สวมใส่อยู่</span>'
+              ? '<span class="cs-state is-eq">✓ สวมใส่อยู่</span>'
               : isOwned
-                ? `<button type="button" class="cs-btn cs-btn-equip" data-equip-id="${item.id}">สวมใส่</button>`
-                : `<button type="button" class="cs-btn cs-btn-buy" data-buy-id="${item.id}" ${canAfford ? '' : 'disabled title="ไม่พอ"'}>แลก ${cur}${item.price.toLocaleString('th-TH')}</button>`;
+                ? `<button type="button" class="cs-btn cs-btn-equip" data-equip-id="${item.id}">✨ สวมใส่</button>`
+                : `<button type="button" class="cs-btn cs-btn-buy" data-buy-id="${item.id}" ${canAfford ? '' : 'disabled title="เหรียญไม่พอ"'}>แลก ${cur}${item.price.toLocaleString('th-TH')}</button>`;
+            const statusPill = isEquipped
+              ? '<span class="cs-state is-eq-pill">กำลังใช้</span>'
+              : (isOwned ? '<span class="cs-state">มีแล้ว</span>' : '');
             return `
-              <article class="cs-item ${isEquipped ? 'is-equipped' : ''} ${isOwned ? 'is-owned' : ''} ${isTrying ? 'is-trying' : ''}" data-cos-item="${item.id}" style="--rc:${catAccent}">
+              <article class="cs-item ${isEquipped ? 'is-equipped' : ''} ${isOwned ? 'is-owned' : ''} ${isTrying ? 'is-trying' : ''}" data-cos-item="${item.id}" data-cat="${item.category}" style="--rc:${catAccent}">
                 <button type="button" class="cs-preview" data-try-id="${item.id}" aria-label="ลอง ${item.name} บนเวที">
                   ${cosmeticPreviewHTML(item, avatarSrc)}
-                  <span class="cs-try-hint">${isTrying ? 'กำลังลอง' : 'แตะเพื่อลอง'}</span>
+                  <span class="cs-try-hint">${isTrying ? '👁 กำลังลองบนเวที' : '👁 แตะเพื่อลอง'}</span>
                 </button>
                 <div class="cs-item-body">
-                  ${isOwned && !isEquipped ? '<div class="cs-item-top"><span class="cs-state">มีแล้ว</span></div>' : ''}
+                  <div class="cs-item-top">
+                    <span class="cs-cat-pill">${catMeta.label}</span>
+                    ${statusPill}
+                  </div>
                   <h5>${item.name}</h5>
                   <p>${item.desc}</p>
                   ${action}
@@ -2496,6 +2508,16 @@
       };
     });
     container.querySelector('.cs-try-reset')?.addEventListener('click', () => { cosmeticTry = {}; rerender('cos:try', {}); });
+    container.querySelector('.cs-try-equip')?.addEventListener('click', () => {
+      tryingOwned.forEach(t => {
+        economy.equippedCosmetics[t.category] = t.id;
+        delete cosmeticTry[t.category];
+      });
+      saveEconomy();
+      if (window.BOF_AUDIO) window.BOF_AUDIO.playSpell();
+      showShopToast(`✨ สวมใส่ ${tryingOwned.map(t => `"${t.name}"`).join(', ')} เรียบร้อยแล้ว!`);
+      rerender('cos:equip', {});
+    });
 
     container.querySelectorAll('.cs-btn[data-equip-id]').forEach(btn => {
       btn.onclick = () => {

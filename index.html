@@ -33,25 +33,25 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Yellowtail&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
   <!-- ตัวตรวจมือถือตัวเดียวของทั้งเกม: CSS/JS มือถือทั้งหมดอิง html.is-mobile (PC ไม่มีคลาสนี้) -->
   <script>(function(){var h=document.documentElement,q=[matchMedia("(max-width: 768px)"),matchMedia("(pointer: coarse) and (max-height: 500px)")];function u(fromEvt){var prev=h.classList.contains("is-mobile"),next=q[0].matches||q[1].matches;h.classList.toggle("is-mobile",next);if(fromEvt&&prev!==next&&typeof renderGame==="function"&&typeof gameState!=="undefined"&&gameState.player)renderGame()}u(false);q.forEach(function(m){var fn=function(){u(true)};m.addEventListener?m.addEventListener("change",fn):m.addListener(fn)});window.isMobileUI=function(){return h.classList.contains("is-mobile")}})();</script>
-  <link rel="stylesheet" href="css/style.css?v=20261127a">
+  <link rel="stylesheet" href="css/style.css?v=20261219q">
   <link rel="stylesheet" href="css/holo.css?v=20261219a">
   <link rel="stylesheet" href="css/lobby-motion.css">
   <link rel="stylesheet" href="css/ui-motion.css?v=20261116b">
-  <link rel="stylesheet" href="css/choice-ui.css?v=20261219i">
+  <link rel="stylesheet" href="css/choice-ui.css?v=20261219m">
   <link rel="stylesheet" href="css/panel-motion.css">
   <link rel="stylesheet" href="css/lobby.css?v=20261219d">
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
-  <link rel="stylesheet" href="css/shop.css?v=20261219b">
+  <link rel="stylesheet" href="css/shop.css?v=20261219m">
   <link rel="stylesheet" href="css/pack-open.css?v=20261127c">
-  <link rel="stylesheet" href="css/collection.css?v=20261127a">
-  <link rel="stylesheet" href="css/deck-themes.css?v=20261219a">
+  <link rel="stylesheet" href="css/collection.css?v=20261219n">
+  <link rel="stylesheet" href="css/deck-themes.css?v=20261219q">
   <link rel="stylesheet" href="css/quests.css">
   <link rel="stylesheet" href="css/bof-fx.css?v=20261122b">
   <link rel="stylesheet" href="css/hud.css?v=20261219b">
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261219e">
+  <link rel="stylesheet" href="css/mobile.css?v=20261219m">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -793,9 +793,10 @@
   </div>
 
   <!-- หน้าต่างแอนิเมชันทอยเหรียญตัดสินใครเริ่มก่อน (Coin Toss Modal) -->
-  <div class="modal-overlay" id="coin-toss-modal" style="display: none; z-index: 500;">
+  <div class="modal-overlay um-v2-modal" id="coin-toss-modal" style="display: none; z-index: 500;">
     <div class="modal-box coin-toss-box">
-      <h3 id="coin-toss-header" class="coin-toss-header">🪙 ทอยเหรียญตัดสินใครเริ่มก่อน</h3>
+      <div class="um-kicker-row"><span class="um-card-kicker">🪙 ตัดสินผู้เริ่มก่อน</span></div>
+      <h3 id="coin-toss-header" class="coin-toss-header">ทอยเหรียญเริ่มการดวล</h3>
       <div class="coin-scene">
         <div class="bof-coin" id="bof-coin-element">
           <div class="coin-face coin-heads">
@@ -824,38 +825,43 @@
   </div>
 
   <!-- หน้าต่าง Mulligan -->
-  <div class="modal-overlay" id="mulligan-modal" style="display: none;">
+  <div class="modal-overlay um-v2-modal" id="mulligan-modal" style="display: none;">
     <div class="modal-box">
-      <h2>🔄 Mulligan: เลือกเปลี่ยนการ์ดเริ่มต้น</h2>
-      <p style="color:#94a3b8; margin-top:6px;">
-        คลิกเลือกการ์ดที่ต้องการเปลี่ยนได้ <b>สูงสุด 2 ใบ</b>
+      <div class="um-kicker-row"><span class="um-card-kicker">🔄 เตรียมมือก่อนดวล</span></div>
+      <h2>เปลี่ยนการ์ดเริ่มต้น (Mulligan)</h2>
+      <p class="um-modal-subdesc">
+        คลิกเลือกการ์ดที่ต้องการสับคืนกองได้ <b class="um-hl-card">สูงสุด 2 ใบ</b> แล้วจั่วทดแทน
       </p>
       <div class="mulligan-cards" id="mulligan-card-list"></div>
-      <p id="mulligan-selected-text" style="margin-bottom: 15px;">เลือกแล้ว: 0 / 2 ใบ</p>
-      <button class="btn" id="btn-confirm-mulligan">ยืนยันและเริ่มเกม</button>
+      <p id="mulligan-selected-text">เลือกแล้ว: 0 / 2 ใบ</p>
+      <button class="btn" id="btn-confirm-mulligan">⚔️ ยืนยันและเริ่มเกม</button>
     </div>
   </div>
 
   <!-- หน้าต่าง Intercept -->
-  <div class="modal-overlay" id="intercept-modal" style="display: none;">
+  <div class="modal-overlay um-v2-modal" id="intercept-modal" style="display: none;">
     <div class="modal-box" style="position: relative;">
       <button type="button" class="btn-peek-field" id="intercept-btn-peek-field" onclick="if(window.toggleBattlefieldPeek)window.toggleBattlefieldPeek(document.getElementById('intercept-modal'))" title="ซ่อนหน้าต่างชั่วคราวเพื่อตรวจดูสถานการณ์บนสนาม">👁️ ดูสนาม</button>
-      <h2>🛡️ Intercept: ป้องกันการโจมตีใส่ Leader!</h2>
-      <p id="intercept-desc" style="color:#fbbf24; margin-top:8px;">
-        เลือก Monster ที่ Stand อยู่เพื่อรับการโจมตีแทน หรือกดไม่ป้องกัน
+      <div class="um-kicker-row"><span class="um-card-kicker is-cont">🛡️ ป้องกันลีดเดอร์</span></div>
+      <h2>Intercept: ส่งยูนิตเข้าสกัดกั้น</h2>
+      <p id="intercept-desc">
+        เลือกยูนิตที่ Stand อยู่เพื่อรับการโจมตีแทน หรือกดไม่ป้องกัน
       </p>
       <div class="intercept-options" id="intercept-card-list"></div>
-      <button class="btn" id="btn-skip-intercept" style="background:#dc2626;">ไม่ป้องกัน (Leader เสีย 1 HP)</button>
+      <button class="btn" id="btn-skip-intercept">💥 ไม่ป้องกัน (ลีดเดอร์เสีย 1 HP)</button>
     </div>
   </div>
 
   <!-- หน้าต่างแอนิเมชันทอยลูกเต๋า D6 -->
-  <div class="modal-overlay" id="dice-modal" style="display: none;">
+  <div class="modal-overlay um-v2-modal" id="dice-modal" style="display: none;">
     <div class="dice-box">
-      <h3 id="dice-title" style="color: #e9d5ff;">🎲 ทอยลูกเต๋า D6 (Reaction Spell)</h3>
-      <p style="font-size: 12px; color: #cbd5e1; margin-top: 4px;">ต้องการแต้ม 4 - 6 เพื่อแสดงผลเอฟเฟกต์</p>
-      <div class="dice-cube" id="dice-cube">?</div>
-      <p id="dice-result-text" style="font-weight: bold; min-height: 22px; color: #fbbf24;">กำลังทอยลูกเต๋า...</p>
+      <div class="um-kicker-row"><span class="um-card-kicker is-spell">🎲 เวทมนตร์รีแอคชั่น · D6</span></div>
+      <h3 id="dice-title">ทอยลูกเต๋า D6</h3>
+      <p class="dice-rule-pill">ต้องการแต้ม <b class="um-hl-num">4 – 6</b> เพื่อแสดงผลเอฟเฟกต์</p>
+      <div class="dice-stage">
+        <div class="dice-cube" id="dice-cube">?</div>
+      </div>
+      <p id="dice-result-text">กำลังทอยลูกเต๋า...</p>
     </div>
   </div>
 
@@ -1099,7 +1105,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261219d"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261219k"></script>
+  <script src="js/game.js?v=20261219m"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1115,7 +1121,7 @@
   <script src="js/holo.js?v=20261219d"></script>
   <script src="js/lobby.js?v=20261219b"></script>
   <script src="js/auth.js?v=20261127a"></script>
-  <script src="js/shop.js?v=20261127a"></script>
+  <script src="js/shop.js?v=20261219p"></script>
   <script src="js/collection.js?v=20261127a"></script>
   <script src="js/deck-themes.js?v=20261121R"></script>
   <script src="vendor/gsap.min.js"></script>

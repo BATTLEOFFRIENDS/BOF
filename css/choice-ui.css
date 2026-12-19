@@ -651,3 +651,291 @@
     font-size: 12px;
   }
 }
+
+/* ============================================================================
+   UNIFIED MODAL CHROME v2 — Mulligan · Coin Toss · Dice D6 · Intercept · Zone Viewer
+   ============================================================================ */
+.um-v2-modal {
+  --card-accent: #f3c969;
+  --card-accent-rgb: 243, 201, 105;
+}
+.um-v2-modal .modal-box,
+.um-v2-modal .dice-box {
+  position: relative;
+  background: linear-gradient(170deg, rgba(24, 29, 64, .97) 0%, rgba(11, 14, 32, .98) 100%) !important;
+  border: 1px solid rgba(var(--card-accent-rgb), .42) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, .78), 0 0 36px rgba(var(--card-accent-rgb), .16), inset 0 1px 0 rgba(255, 255, 255, .1) !important;
+  overflow: hidden;
+}
+.um-v2-modal .modal-box::before,
+.um-v2-modal .dice-box::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--card-accent), transparent);
+  pointer-events: none;
+}
+.um-v2-modal h2,
+.um-v2-modal h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  background: linear-gradient(100deg, #fff 18%, var(--card-accent) 62%, #fff 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+.um-modal-subdesc {
+  margin: 6px 0 12px;
+  font-size: 13.5px;
+  color: #b8c2e2;
+  line-height: 1.45;
+}
+
+/* --- Mulligan --- */
+#mulligan-modal .modal-box {
+  max-width: 760px !important;
+  padding: 22px 24px 20px !important;
+}
+#mulligan-modal h2 { font-size: 25px; line-height: 1.25; }
+#mulligan-modal .mulligan-cards {
+  padding: 14px 12px;
+  margin: 8px 0 14px;
+  border-radius: 16px;
+  background: rgba(8, 10, 24, .62);
+  border: 1px solid rgba(160, 175, 255, .16);
+  box-shadow: inset 0 6px 20px rgba(0, 0, 0, .45);
+  gap: 12px;
+}
+#mulligan-modal .mulligan-card {
+  transition: transform .2s cubic-bezier(.22, 1.35, .45, 1), box-shadow .2s ease, border-color .2s ease;
+}
+#mulligan-modal .mulligan-card:hover {
+  transform: translateY(-6px) scale(1.03);
+}
+#mulligan-modal #mulligan-selected-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  font: 700 13px/1.3 var(--font-display, 'Kanit', sans-serif);
+  color: #fde68a;
+  background: rgba(243, 201, 105, .13);
+  border: 1px solid rgba(243, 201, 105, .36);
+}
+#mulligan-modal #btn-confirm-mulligan {
+  min-width: 240px;
+  padding: 12px 26px !important;
+  border-radius: 13px !important;
+  font: 700 15.5px var(--font-display, 'Kanit', sans-serif) !important;
+  background: linear-gradient(135deg, #f7d77f, #e0a83c) !important;
+  color: #1a1405 !important;
+  box-shadow: 0 8px 24px rgba(243, 201, 105, .32), inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+}
+#mulligan-modal #btn-confirm-mulligan:hover { filter: brightness(1.07); transform: translateY(-1px); }
+
+/* --- Coin Toss --- */
+#coin-toss-modal .coin-toss-box {
+  max-width: 450px !important;
+  padding: 24px 26px 22px !important;
+  gap: 10px;
+}
+#coin-toss-modal .coin-toss-header { font-size: 23px !important; line-height: 1.25; }
+#coin-toss-modal .coin-scene {
+  position: relative;
+  margin: 12px 0 8px;
+}
+#coin-toss-modal .coin-scene::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, .28) 0%, transparent 68%);
+  pointer-events: none;
+}
+#coin-toss-modal .coin-result-banner {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(10, 14, 30, .68);
+  border: 1px solid rgba(243, 201, 105, .28);
+}
+#coin-toss-modal #coin-winner-title {
+  font-size: 19px;
+  -webkit-text-fill-color: unset;
+  background: none;
+}
+#coin-toss-modal #coin-detail-text { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+#coin-toss-modal .coin-instruction { font-size: 13px; color: #94a3b8; margin: 2px 0 4px; }
+#coin-toss-modal .btn-coin-start {
+  width: 100%;
+  padding: 12px 20px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #f7d77f, #e0a83c) !important;
+  color: #1a1405 !important;
+  font: 700 15px var(--font-display, 'Kanit', sans-serif) !important;
+  box-shadow: 0 8px 22px rgba(243, 201, 105, .3) !important;
+}
+
+/* --- Dice D6 --- */
+#dice-modal { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+#dice-modal .dice-box {
+  width: min(380px, 92vw) !important;
+  padding: 22px 24px 20px !important;
+}
+#dice-modal #dice-title { font-size: 22px; line-height: 1.25; }
+#dice-modal .dice-rule-pill {
+  display: inline-block;
+  margin: 8px auto 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  background: rgba(168, 85, 247, .14);
+  border: 1px solid rgba(168, 85, 247, .35);
+}
+#dice-modal .dice-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 12px auto;
+  width: 124px;
+  height: 124px;
+  border-radius: 22px;
+  background: radial-gradient(circle, rgba(168, 85, 247, .26), rgba(10, 12, 28, .85) 72%);
+  border: 1px solid rgba(192, 132, 252, .35);
+  box-shadow: inset 0 0 24px rgba(168, 85, 247, .22), 0 10px 26px rgba(0, 0, 0, .55);
+}
+#dice-modal .dice-cube {
+  margin: 0 !important;
+  background: linear-gradient(145deg, #ffffff 0%, #e9d5ff 55%, #c4b5fd 100%) !important;
+  border: 2.5px solid #e9d5ff !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .55), 0 0 20px rgba(192, 132, 252, .45), inset 0 2px 4px #fff !important;
+  color: #1e103d !important;
+}
+#dice-modal #dice-result-text {
+  margin: 6px 0 0;
+  min-height: 24px;
+  font: 700 15px var(--font-display, 'Kanit', sans-serif);
+  color: #fde68a;
+}
+
+/* --- Intercept --- */
+#intercept-modal { --card-accent: #f87171; --card-accent-rgb: 248, 113, 113; }
+#intercept-modal .modal-box {
+  max-width: 640px !important;
+  padding: 22px 24px 20px !important;
+}
+#intercept-modal .intercept-options {
+  padding: 14px 12px;
+  margin: 6px 0 16px;
+  border-radius: 16px;
+  background: rgba(10, 12, 26, .6);
+  border: 1px solid rgba(248, 113, 113, .22);
+  gap: 14px;
+}
+#intercept-modal .intercept-options .card {
+  transition: transform .18s ease, box-shadow .18s ease;
+  cursor: pointer;
+}
+#intercept-modal .intercept-options .card:hover {
+  transform: translateY(-6px) scale(1.04);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .65), 0 0 20px rgba(56, 189, 248, .55);
+}
+#intercept-modal #btn-skip-intercept {
+  width: 100%;
+  padding: 12px 18px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d) !important;
+  border: 1px solid rgba(248, 113, 113, .75) !important;
+  color: #fff !important;
+  font: 700 15px var(--font-display, 'Kanit', sans-serif) !important;
+  box-shadow: 0 8px 22px rgba(239, 68, 68, .32) !important;
+}
+#intercept-modal #btn-skip-intercept:hover { filter: brightness(1.1); }
+
+/* --- Zone Viewer (ดรอปโซน / มิติมืด) --- */
+#zone-viewer-modal { --card-accent: #f3c969; --card-accent-rgb: 243, 201, 105; }
+#zone-viewer-modal[data-zone="dark"] { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+#zone-viewer-modal .zv-box {
+  max-width: 840px !important;
+  max-height: 88dvh !important;
+  padding: 20px 24px 18px !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 175, 255, .32) transparent;
+}
+#zone-viewer-modal .zv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+#zone-viewer-modal .zv-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#zone-viewer-modal .zv-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 175, 255, .3);
+  background: rgba(255, 255, 255, .06);
+  color: #e2e8f0;
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+#zone-viewer-modal .zv-close:hover {
+  border-color: rgba(248, 113, 113, .7);
+  background: rgba(239, 68, 68, .22);
+  color: #fca5a5;
+  transform: rotate(90deg);
+}
+#zone-viewer-modal #zone-viewer-title {
+  font-size: 23px;
+  line-height: 1.25;
+  text-align: left;
+  margin-bottom: 4px;
+}
+#zone-viewer-modal .zv-hint {
+  margin: 0 0 12px;
+  text-align: left;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+#zone-viewer-modal .zv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: rgba(8, 10, 24, .6);
+  border: 1px solid rgba(var(--card-accent-rgb), .2);
+  min-height: 160px;
+}
+#zone-viewer-modal .zv-empty {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 36px 16px;
+  border-radius: 16px;
+  background: rgba(8, 10, 24, .5);
+  border: 1px dashed rgba(160, 175, 255, .22);
+  color: #94a3b8;
+}
+#zone-viewer-modal .zv-empty span { font-size: 32px; opacity: .75; }
+#zone-viewer-modal .zv-empty p { margin: 0; font-size: 14px; }

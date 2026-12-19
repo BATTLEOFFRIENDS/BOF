@@ -809,12 +809,16 @@ html.is-mobile #bof-auth-dialog > .bof-auth-panel {
 html.is-mobile #lb-howto-dialog, html.is-mobile #lb-join-dialog { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important; }
 
 /* หน้าต่างของเกม (.modal-overlay) */
-html.is-mobile :is(#ai-setup-modal, #pvp-room-modal, #combat-log-modal, #zone-viewer-modal) { align-items: flex-end !important; padding: 0 !important; }
-html.is-mobile :is(#ai-setup-modal, #pvp-room-modal, #combat-log-modal, #zone-viewer-modal) > .modal-box {
+html.is-mobile :is(#ai-setup-modal, #pvp-room-modal, #combat-log-modal, #zone-viewer-modal, #mulligan-modal, #intercept-modal) { align-items: flex-end !important; padding: 0 !important; }
+html.is-mobile :is(#ai-setup-modal, #pvp-room-modal, #combat-log-modal, #zone-viewer-modal, #mulligan-modal, #intercept-modal) > .modal-box {
   width: 100% !important; max-width: none !important; max-height: 90dvh !important; margin: 0 !important;
   border-radius: 22px 22px 0 0 !important; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
   overscroll-behavior: contain; animation: m-sheet-up .32s var(--m-ease) both;
 }
+html.is-mobile #mulligan-modal h2,
+html.is-mobile #intercept-modal h2,
+html.is-mobile #zone-viewer-modal #zone-viewer-title { font-size: 19px !important; }
+html.is-mobile #mulligan-modal #btn-confirm-mulligan { width: 100%; min-width: 0; }
 
 /* ตั้งค่าบอท: ความยากแสดงคำอธิบายเฉพาะข้อที่เลือก · เด็ค 2 คอลัมน์ ไม่มีคำอธิบาย · ปุ่มเริ่มติดล่าง */
 html.is-mobile #ai-setup-modal .ai-setup-header h2 { font-size: var(--m-fs-lg); }

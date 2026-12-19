@@ -1820,24 +1820,31 @@ function ensureZoneUIAndViewers() {
   if (!document.getElementById('zone-viewer-modal')) {
     const viewerModal = document.createElement('div');
     viewerModal.id = 'zone-viewer-modal';
-    viewerModal.className = 'modal-overlay';
+    viewerModal.className = 'modal-overlay um-v2-modal';
     viewerModal.style.display = 'none';
     viewerModal.style.zIndex = '200';
     viewerModal.innerHTML = `
-      <div class="modal-box" style="max-width: 820px; max-height: 88vh; overflow-y: auto;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 8px;">
-          <h2 id="zone-viewer-title" style="color: #fbbf24; font-size: 16px;">รายการการ์ด</h2>
-          <button class="btn" id="btn-close-zone-viewer" style="background: #dc2626; padding: 6px 12px;">✖ ปิด</button>
+      <div class="modal-box zv-box">
+        <div class="zv-head">
+          <div class="zv-head-left">
+            <span class="um-card-kicker" id="zone-viewer-kicker">🪦 ดรอปโซน</span>
+            <span class="um-card-sub" id="zone-viewer-count">0 ใบ</span>
+          </div>
+          <button type="button" class="zv-close" id="btn-close-zone-viewer" aria-label="ปิด">✕</button>
         </div>
-        <p style="font-size: 12px; color: #38bdf8; margin-bottom: 12px;">💡 คลิกขวาที่การ์ดใบใดก็ได้เพื่อเปิดดูรูปใหญ่และรายละเอียดความสามารถ</p>
-        <p id="zone-viewer-empty" style="color: #94a3b8; margin: 20px 0; display: none;">ไม่มีการ์ดในโซนนี้</p>
-        <div id="zone-viewer-list" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 10px;"></div>
+        <h2 id="zone-viewer-title">รายการการ์ด</h2>
+        <p class="zv-hint">💡 ชี้การ์ดเพื่อดูความสามารถ · คลิกขวาเพื่อเปิดดูใบใหญ่ (การ์ดที่มีแสงเรืองสามารถกดสั่งใช้งานได้)</p>
+        <div id="zone-viewer-empty" class="zv-empty" style="display: none;"><span>🎴</span><p>ยังไม่มีการ์ดในโซนนี้</p></div>
+        <div id="zone-viewer-list" class="zv-grid"></div>
       </div>
     `;
     document.body.appendChild(viewerModal);
     document.getElementById('btn-close-zone-viewer').onclick = () => {
       viewerModal.style.display = 'none';
     };
+    viewerModal.addEventListener('click', (e) => {
+      if (e.target === viewerModal) viewerModal.style.display = 'none';
+    });
   }
 
   const logToggle = document.getElementById('action-log-toggle');
@@ -2025,16 +2032,28 @@ function openZoneViewerModal(titleText, cardArray, ownerContestant) {
   ensureZoneUIAndViewers();
   const modal = document.getElementById('zone-viewer-modal');
   const titleEl = document.getElementById('zone-viewer-title');
+  const kickerEl = document.getElementById('zone-viewer-kicker');
+  const countEl = document.getElementById('zone-viewer-count');
   const emptyEl = document.getElementById('zone-viewer-empty');
   const listEl = document.getElementById('zone-viewer-list');
 
-  titleEl.textContent = `${titleText} (${cardArray.length} ใบ)`;
+  const isDark = /มิติมืด|Dark/i.test(titleText);
+  const isOpponent = /คู่แข่ง|AI/i.test(titleText);
+  modal.dataset.zone = isDark ? 'dark' : 'grave';
+  if (kickerEl) {
+    kickerEl.className = 'um-card-kicker ' + (isDark ? 'is-spell' : (isOpponent ? 'is-cont' : ''));
+    kickerEl.textContent = isDark ? '🌌 มิติมืด' : '🪦 ดรอปโซน';
+  }
+  if (countEl) countEl.textContent = `${cardArray.length} ใบ`;
+  titleEl.textContent = String(titleText || '').replace(/^\s*(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*\s*)+/u, '').replace(/\s*\([^)]*\)\s*$/, '');
   listEl.innerHTML = '';
 
   if (!cardArray || cardArray.length === 0) {
-    emptyEl.style.display = 'block';
+    emptyEl.style.display = 'flex';
+    listEl.style.display = 'none';
   } else {
     emptyEl.style.display = 'none';
+    listEl.style.display = 'flex';
     cardArray.forEach(card => {
       const cardEl = createCardElement(card, ownerContestant);
       cardEl.title = 'คลิกขวาเพื่อดูรายละเอียดของการ์ดใบนี้';
