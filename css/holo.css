@@ -164,14 +164,14 @@ h1, h2, h3, .btn, .card-name, .card-power, .card-type,
 }
 .holo-info-btn:hover, .holo-info-btn:focus-visible { opacity: 1; outline: 2px solid var(--ui-ice); outline-offset: 1px; }
 
-/* การ์ดบนมือ: เอียง 3D ตามเมาส์ (ใช้ --lift แทน translateY เดิม เพื่อไม่ให้ transform ชนกัน) */
+/* การ์ดบนมือ: เอียง 3D ตามเมาส์ + พัดมือ (--fan-rot / --fan-y) ไม่ให้ transform ชนกัน */
 #player-hand .card {
-  transform: perspective(600px) translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform .45s var(--ease-out), box-shadow .3s;
+  transform: perspective(650px) translateY(calc(var(--lift, 0px) + var(--fan-y, 0px))) rotateZ(var(--fan-rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .36s var(--ease-out), box-shadow .28s, filter .22s;
 }
-#player-hand .card.holo-live { transition: transform .08s linear, box-shadow .3s; }
-#player-hand .card:hover { --lift: -4px; }
-#player-hand .card.selected-hand { --lift: -8px; }
+#player-hand .card.holo-live { transition: transform .08s linear, box-shadow .28s; }
+#player-hand .card:hover { --lift: -16px; --fan-rot: 0deg; --fan-y: 0px; }
+#player-hand .card.selected-hand { --lift: -20px; --fan-rot: 0deg; --fan-y: 0px; }
 
 /* การ์ดบนสนาม: ไม่มี 3D/ประกายเคลื่อนไหว เหลือแค่ขอบเรืองแสงตามระดับ */
 .board-slots .holo-layer, .board-slots .holo-info-btn { display: none; }

@@ -32,26 +32,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Yellowtail&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
   <!-- ตัวตรวจมือถือตัวเดียวของทั้งเกม: CSS/JS มือถือทั้งหมดอิง html.is-mobile (PC ไม่มีคลาสนี้) -->
-  <script>(function(){var h=document.documentElement,q=[matchMedia("(max-width: 768px)"),matchMedia("(pointer: coarse) and (max-height: 500px)")];function u(){h.classList.toggle("is-mobile",q[0].matches||q[1].matches)}u();q.forEach(function(m){m.addEventListener?m.addEventListener("change",u):m.addListener(u)});window.isMobileUI=function(){return h.classList.contains("is-mobile")}})();</script>
+  <script>(function(){var h=document.documentElement,q=[matchMedia("(max-width: 768px)"),matchMedia("(pointer: coarse) and (max-height: 500px)")];function u(fromEvt){var prev=h.classList.contains("is-mobile"),next=q[0].matches||q[1].matches;h.classList.toggle("is-mobile",next);if(fromEvt&&prev!==next&&typeof renderGame==="function"&&typeof gameState!=="undefined"&&gameState.player)renderGame()}u(false);q.forEach(function(m){var fn=function(){u(true)};m.addEventListener?m.addEventListener("change",fn):m.addListener(fn)});window.isMobileUI=function(){return h.classList.contains("is-mobile")}})();</script>
   <link rel="stylesheet" href="css/style.css?v=20261127a">
-  <link rel="stylesheet" href="css/holo.css?v=20261118a">
+  <link rel="stylesheet" href="css/holo.css?v=20261219a">
   <link rel="stylesheet" href="css/lobby-motion.css">
   <link rel="stylesheet" href="css/ui-motion.css?v=20261116b">
-  <link rel="stylesheet" href="css/choice-ui.css?v=20261118b">
+  <link rel="stylesheet" href="css/choice-ui.css?v=20261219i">
   <link rel="stylesheet" href="css/panel-motion.css">
-  <link rel="stylesheet" href="css/lobby.css?v=20261127a">
+  <link rel="stylesheet" href="css/lobby.css?v=20261219d">
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
-  <link rel="stylesheet" href="css/shop.css?v=20261127a">
+  <link rel="stylesheet" href="css/shop.css?v=20261219b">
   <link rel="stylesheet" href="css/pack-open.css?v=20261127c">
   <link rel="stylesheet" href="css/collection.css?v=20261127a">
-  <link rel="stylesheet" href="css/deck-themes.css?v=20261120Q">
+  <link rel="stylesheet" href="css/deck-themes.css?v=20261219a">
   <link rel="stylesheet" href="css/quests.css">
   <link rel="stylesheet" href="css/bof-fx.css?v=20261122b">
-  <link rel="stylesheet" href="css/hud.css?v=20261117h">
+  <link rel="stylesheet" href="css/hud.css?v=20261219b">
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261127c">
+  <link rel="stylesheet" href="css/mobile.css?v=20261219e">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -308,14 +308,26 @@
         <div class="st-card">
           <label class="st-row">
             <svg class="st-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg>
-            <span class="st-text"><b>เสียงเอฟเฟกต์</b><small>เสียงลงการ์ด โจมตี และใช้สกิล</small></span>
+            <span class="st-text"><b>เสียงเอฟเฟกต์ (SFX)</b><small>เสียงลงการ์ด โจมตี และใช้สกิล</small></span>
             <input type="checkbox" role="switch" id="lb-setting-sound" class="lb-switch-input" checked>
             <span class="lb-switch-track" aria-hidden="true"></span>
           </label>
           <div class="st-vol">
-            <label for="lb-setting-volume">ระดับเสียง</label>
+            <label for="lb-setting-volume">ระดับเสียงเอฟเฟกต์</label>
             <input type="range" id="lb-setting-volume" min="0" max="1" step="0.05" value="0.7">
             <output id="lb-setting-volume-val" for="lb-setting-volume">70%</output>
+          </div>
+          <div class="st-divider" aria-hidden="true"></div>
+          <label class="st-row">
+            <svg class="st-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span class="st-text"><b>เพลงพื้นหลัง (BGM)</b><small>ดนตรีจังหวะตื่นเต้นระหว่างเล่นและดวล</small></span>
+            <input type="checkbox" role="switch" id="lb-setting-bgm" class="lb-switch-input" checked>
+            <span class="lb-switch-track" aria-hidden="true"></span>
+          </label>
+          <div class="st-vol">
+            <label for="lb-setting-bgm-volume">ระดับเสียง BGM</label>
+            <input type="range" id="lb-setting-bgm-volume" min="0" max="1" step="0.05" value="0.45">
+            <output id="lb-setting-bgm-volume-val" for="lb-setting-bgm-volume">45%</output>
           </div>
         </div>
       </section>
@@ -663,6 +675,7 @@
     <div class="mat-half ai-mat-half">
       <div class="side-header-bar">
         <span>🤖 <b>ฝ่ายตรงข้าม</b></span>
+        <div class="ai-hand-fan" id="ai-hand-visual" aria-hidden="true"></div>
         <span class="hand-counter-pill">✋ มือ: <b id="ai-hand-count">0</b> ใบ</span>
       </div>
 
@@ -1084,9 +1097,9 @@
   <script src="js/cards/bt02.js?v=20261122a"></script>
   <script src="js/cards/bt03.js?v=20261122a"></script>
   <script src="js/cards/schema.js?v=20261122a"></script>
-  <script src="js/audio.js?v=20261122b"></script>
-  <script src="js/bof-icons.js"></script>
-  <script src="js/game.js?v=20261127a"></script>
+  <script src="js/audio.js?v=20261219d"></script>
+  <script src="js/bof-icons.js?v=20261219k"></script>
+  <script src="js/game.js?v=20261219k"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1097,10 +1110,10 @@
     }
   </script>
   <script src="js/hand-shuffle.js"></script>
-  <script src="js/summon-fx.js?v=20261122b"></script>
+  <script src="js/summon-fx.js?v=20261219c"></script>
   <script src="js/card-drag.js?v=20261115h"></script>
-  <script src="js/holo.js?v=20261120a"></script>
-  <script src="js/lobby.js?v=20261127a"></script>
+  <script src="js/holo.js?v=20261219d"></script>
+  <script src="js/lobby.js?v=20261219b"></script>
   <script src="js/auth.js?v=20261127a"></script>
   <script src="js/shop.js?v=20261127a"></script>
   <script src="js/collection.js?v=20261127a"></script>
@@ -1108,15 +1121,15 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="js/lobby-motion.js"></script>
   <script src="js/ui-motion.js"></script>
-  <script src="js/choice-ui.js?v=20261120a"></script>
+  <script src="js/choice-ui.js?v=20261219j"></script></script>
   <script src="js/panel-motion.js"></script>
   <script src="js/flow-motion.js"></script>
   <script src="js/fx-particles.js"></script>
   <script src="js/pack-open.js?v=20261127a"></script>
-  <script src="js/bof-fx.js?v=20261114j"></script>
+  <script src="js/bof-fx.js?v=20261219c"></script>
   <script src="js/aim-fx.js"></script>
   <script src="js/card-3d.js"></script>
-  <script src="js/card-dissolve.js?v=20261121R"></script>
+  <script src="js/card-dissolve.js?v=20261219c"></script>
   <script src="js/deck-fx.js?v=20261121R"></script>
   <script src="js/combo-replays-data.js?v=20261121R"></script>
   <script src="js/combo-replay.js?v=20261121R"></script>

@@ -23,7 +23,9 @@
     modal.querySelectorAll('.um-x').forEach(n => n.remove());
     document.querySelectorAll('.um-spark').forEach(n => n.remove());
     if (window.BOFParticles) window.BOFParticles.clear(); // กระดาษสีของฉากชนะไม่ค้างไปหน้าต่างถัดไป
-    modal.classList.remove('um-choice', 'um-end', 'um-victory', 'um-defeat', 'um-tone-danger', 'um-tone-arcane', 'um-has-card-grid', 'is-peeking-field');
+    modal.classList.remove('um-choice', 'um-end', 'um-victory', 'um-defeat', 'um-tone-danger', 'um-tone-arcane', 'um-tone-auto', 'um-tone-act', 'um-tone-death', 'um-has-card-grid', 'is-peeking-field', 'um-card-confirm', 'um-card-monster', 'um-card-spell', 'um-card-arcane');
+    const btnWrap = modal.querySelector('#choice-modal-buttons');
+    if (btnWrap) btnWrap.classList.remove('um-btns-pair');
     const peekBtn = modal.querySelector('#choice-btn-peek-field');
     if (peekBtn) peekBtn.style.display = '';
     const peekBar = document.getElementById('bof-peek-floating-bar');
@@ -121,8 +123,9 @@
       if (exact) return exact;
     }
 
+    const wantLeader = /ลีดเดอร์|leader|👑/i.test(title);
     const candidates = CARD_DATABASE
-      .filter(c => c && c.name && c.type !== 'Leader')
+      .filter(c => c && c.name && (wantLeader || c.type !== 'Leader'))
       .slice()
       .sort((a, b) => b.name.length - a.name.length);
 
@@ -188,9 +191,32 @@
     return null;
   }
 
+  function escapeRe(s) {
+    return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
   function stripCardNameFromCaption(label, cardName) {
-    let s = label.replace(new RegExp(`"${cardName}"`, 'gi'), '').replace(new RegExp(cardName, 'gi'), '');
-    s = s.replace(/\(\s*Power\s*\d+\s*\)/gi, '').replace(/\s{2,}/g, ' ').trim();
+    const escName = escapeRe(cardName);
+    let s = String(label || '')
+      .replace(new RegExp(`["“]${escName}["”]`, 'gi'), '')
+      .replace(new RegExp(escName, 'gi'), '')
+      .replace(/\(\s*Power\s*\d+\s*\)/gi, '')
+      .replace(/^\s*[:：-]+\s*/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    // กรณีปุ่มร่ายการ์ดที่มีคำอธิบายยาวหลัง ":" (เช่น "🚂 ร่าย : ทิ้งการ์ด 1 ใบ...") ให้ตัดเหลือคำสั่งสั้นคมชัด (รายละเอียดเต็มดูได้จากการชี้การ์ด)
+    const longColon = s.match(/^([^:：]{1,22})\s*[:：]\s*(.+)$/);
+    if (longColon && longColon[2].length > 18) {
+      s = longColon[1].trim();
+      if (/^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*\s*)?ร่าย$/u.test(s)) s += 'การ์ดนี้';
+    }
+    // แก้ช่องว่างค้างหลังลบชื่อการ์ดออก เช่น "นำ ขึ้นมือ" -> "นำขึ้นมือ", "นำ กลับขึ้นมือ" -> "นำกลับขึ้นมือ"
+    s = s
+      .replace(/นำ\s+(กลับขึ้นมือ|ขึ้นมือ|เข้ามิติมืด|ลงนรก|กลับเข้ากอง)/g, 'นำ$1')
+      .replace(/(?:เลือก\s+)?(ทำลาย|ทิ้ง|อัญเชิญ|คอล|ส่ง)\s+(ลงสนาม|ลงนรก|เข้ามิติมืด|ใบนี้)/g, '$1$2')
+      .replace(/\s*[:：]\s*$/, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
     return s || 'เลือกใบนี้';
   }
 
@@ -237,6 +263,8 @@
 
       const item = document.createElement('div');
       item.className = 'um-card-pick-item' + (btn.disabled ? ' is-disabled' : '');
+      item.dataset.cardKey = card.uid || card.id || card.name || '';
+      item.title = rawText;
 
       let cardEl;
       if (typeof window.createCardElement === 'function') {
@@ -318,13 +346,84 @@
       container.appendChild(cancelBtn);
     }
 
+    const visibleBtns = [...container.querySelectorAll('.btn')].filter(b => b.style.display !== 'none');
+    if (visibleBtns.length === 2) container.classList.add('um-btns-pair');
+
     if (typeof window.HoloTilt !== 'undefined' && window.HoloTilt && typeof window.HoloTilt.bind === 'function') {
       window.HoloTilt.bind(grid, 10);
     }
   }
 
+  const CT = () => window.BOFCardText || {
+    esc: s => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
+    typeLabel: t => t || '',
+    toneOf: c => (c && c.type === 'NormalSpell') ? 'spell' : 'monster',
+    classifyKeyword: () => '',
+    parseModalTitle: t => ({ kw: '', kwCls: '', main: String(t || ''), sub: '' }),
+    formatAbilityHTML: raw => `<div class="um-ab-line"><span class="um-ab-txt">${String(raw || '—')}</span></div>`,
+    formatPromptHTML: raw => String(raw || '')
+  };
+
+  function toneClassForKw(kwCls) {
+    if (kwCls === 'is-auto') return 'um-tone-auto';
+    if (kwCls === 'is-cont') return 'um-tone-danger';
+    if (kwCls === 'is-act') return 'um-tone-act';
+    if (kwCls === 'is-death') return 'um-tone-death';
+    if (kwCls === 'is-spell') return 'um-tone-arcane';
+    return '';
+  }
+
+  function cardConfirmMeta(card, question, title, parsedTitle) {
+    const q = String(question || '') + ' ' + String(title || '');
+    if (parsedTitle && parsedTitle.kw && parsedTitle.kwCls) {
+      const ctaMap = {
+        'is-auto': '⚡ ยืนยัน · ใช้สกิลออโต้',
+        'is-cont': '✅ ยืนยัน',
+        'is-act': '⚡ ยืนยัน · สั่งใช้งานสกิล',
+        'is-death': '💥 ยืนยัน · ใช้สกิลคำสั่งเสีย',
+        'is-spell': '🛡️ ยืนยัน · ร่ายเวทมนตร์'
+      };
+      return { kicker: parsedTitle.kw, kwCls: parsedTitle.kwCls, cta: ctaMap[parsedTitle.kwCls] || '✅ ยืนยัน' };
+    }
+    if (/อัญเชิญ|ลงสนาม|คอล|วางทับ/.test(q) && /ยืนยัน/.test(q)) return { kicker: '⚔️ อัญเชิญยูนิต', kwCls: '', cta: '⚔️ ยืนยัน · อัญเชิญลงสนาม' };
+    if (/แลนด์สเปล/.test(q) || card.type === 'LandSpell') return { kicker: 'แลนด์สเปล', kwCls: 'is-spell', cta: '🌌 ยืนยัน · เปิดแลนด์สเปล' };
+    if (/รีแอค|สวนกลับ/.test(q) || card.type === 'ReactionSpell') return { kicker: 'เวทมนตร์รีแอคชั่น', kwCls: 'is-spell', cta: '🛡️ ยืนยัน · ร่ายเวทรีแอค' };
+    if (/คำสั่งเสีย|เมื่อถูกทำลาย/.test(q)) return { kicker: 'คำสั่งเสีย', kwCls: 'is-death', cta: '💥 ยืนยัน · ใช้สกิล' };
+    if (/ออโต้/.test(q)) return { kicker: 'ออโต้', kwCls: 'is-auto', cta: '⚡ ยืนยัน · ใช้สกิล' };
+    if (/ต่อเนื่อง/.test(q)) return { kicker: 'ต่อเนื่อง', kwCls: 'is-cont', cta: '✅ ยืนยัน' };
+    if (/เงื่อนไขสกิล/.test(q)) return { kicker: 'เงื่อนไขสกิล', kwCls: 'is-spell', cta: '⚡ ยืนยัน · ใช้สกิล' };
+    if (/ในนรก|จากนรก/.test(q)) return { kicker: 'สั่งใช้งานในนรก', kwCls: 'is-act', cta: '⚡ ยืนยัน · ใช้สกิล' };
+    if (/จากบนมือ/.test(q)) return { kicker: 'สั่งใช้งานจากบนมือ', kwCls: 'is-act', cta: '⚡ ยืนยัน · ใช้สกิล' };
+    if (/ลีดเดอร์|Leader/i.test(q) || card.type === 'Leader') return { kicker: 'สั่งใช้งาน · สกิลลีดเดอร์', kwCls: 'is-act', cta: '👑 ยืนยัน · ใช้สกิลลีดเดอร์' };
+    if (/ร่าย|เวท/.test(q) || card.type === 'NormalSpell') return { kicker: 'เวทมนตร์', kwCls: 'is-spell', cta: '✨ ยืนยัน · ร่ายเวทมนตร์' };
+    if (/สกิล|สั่งใช้งาน|ความสามารถ|->|ลดพลัง|เพิ่มพลัง|ทำลาย|จั่ว|ทิ้งการ์ด/.test(q)) return { kicker: 'สั่งใช้งาน', kwCls: 'is-act', cta: '⚡ ยืนยัน · ใช้สกิล' };
+    return { kicker: '🃏 ยืนยันการใช้งานการ์ด', kwCls: '', cta: '✅ ยืนยัน' };
+  }
+
+  function buildTargetCardBar(targetCard, ct, tagText, skillHint) {
+    const bar = document.createElement('div');
+    bar.className = 'um-target-card-bar um-x';
+    const typeTxt = ct.typeLabel(targetCard.type);
+    const statChip = targetCard.type === 'Monster'
+      ? `<span class="um-stat">⚔ ${targetCard.power}</span>`
+      : (typeTxt ? `<span class="um-meta-chip is-type">${ct.esc(typeTxt)}</span>` : '');
+    const rawAb = typeof getCardDescription === 'function' ? getCardDescription(targetCard) : (targetCard.desc || '');
+    const hintCtx = (skillHint && skillHint.context) ? skillHint.context : '';
+    const hintKw = (skillHint && skillHint.kwCls) ? skillHint.kwCls : '';
+    const ab = ct.filterTriggeredAbility ? ct.filterTriggeredAbility(rawAb, hintCtx, hintKw) : rawAb;
+    bar.innerHTML = `
+      <img src="${ct.esc(targetCard.image || '')}" alt="${ct.esc(targetCard.name || '')}" decoding="async">
+      <div class="um-target-card-info">
+        <span class="um-target-card-tag">${ct.esc(tagText || '🎯 การ์ดเป้าหมาย / การ์ดที่กำลังทำงาน')}</span>
+        <div class="um-target-card-name"><span>${ct.esc(targetCard.name || '')}</span>${statChip}</div>
+        <div class="um-target-card-ab um-ability-body">${ct.formatAbilityHTML(ab)}</div>
+      </div>
+    `;
+    return bar;
+  }
+
   // ---------- ตกแต่ง ----------
-  function decorate(title, description) {
+  function decorate(title, description, extra) {
     const modal = document.getElementById('custom-choice-modal'); if (!modal) return;
     cleanup(modal);
     const box = modal.querySelector('.modal-box');
@@ -356,39 +455,191 @@
     }
 
     modal.classList.add('um-choice');
+    const ct = CT();
+    const parsedTitle = ct.parseModalTitle ? ct.parseModalTitle(text) : { kw: '', kwCls: '', main: text, sub: '' };
     const isConfirmModal = /ยืนยันการใช้งานการ์ด|ยืนยันการยอมแพ้/.test(title);
     const container = modal.querySelector('#choice-modal-buttons');
     const buttons = container ? [...container.querySelectorAll('.btn')] : [];
-    const hasCardButtons = !isConfirmModal && buttons.some(btn => btn._card || findCardInButtonLabel(btn.textContent || '', btn));
-    const isSelectionModal = !isConfirmModal && (hasCardButtons || /เลือกการ์ด|เลือกยูนิท|เลือกเป้าหมาย|ทิ้ง/.test(title + ' ' + description));
-    const card = isSelectionModal ? null : findCard(title);
-    if (/ยอมแพ้|ทำลาย|ทิ้ง/.test(title)) modal.classList.add('um-tone-danger');
+    const btnCards = isConfirmModal ? [] : buttons.map(btn => ({ btn, card: (btn._card || findCardInButtonLabel(btn.textContent || '', btn)) })).filter(x => x.card);
+    const cardBtnCount = btnCards.length;
+    const isExplicitPick = /เลือก(?:การ์ด|ยูนิท|ยูนิต|เป้าหมาย|วัตถุดิบ|ช่อง|ทำลาย|เวทมนตร์|จาก|ใบที่|ใบนี้|\s+\d+)|คลิกรูปการ์ด|วางทับ/.test(title + ' ' + description);
+    const titleCard = findCard(title);
+    const isDeclineBtn = b => /^❌?\s*(?:ไม่ใช้|ไม่สั่ง|ไม่นำ|ยกเลิก|ข้าม|ปิดหน้าต่าง)/.test((b.textContent || '').trim());
+    // กรณีป๊อปอัปตอบโต้/สกิลที่มีการ์ดให้กดใช้แค่ 1 ใบ + ปุ่มไม่ใช้ (เช่น POM POM ตอนอีกฝ่ายโจมตี) -> ใช้การ์ดคอนเฟิร์มแบบใหม่เต็มตา ไม่ต้องคลิก 2 ต่อ
+    const isSingleCardReaction = !isConfirmModal && !isExplicitPick && !titleCard && buttons.length === 2 && cardBtnCount === 1 && buttons.some(isDeclineBtn);
+    const singleOptionEntry = isSingleCardReaction ? btnCards[0] : null;
+    const isYesNoSkillConfirm = !isExplicitPick && (Boolean(titleCard) || isSingleCardReaction) && buttons.length === 2 && buttons.some(isDeclineBtn);
+    const hasCardButtons = !isConfirmModal && !isYesNoSkillConfirm && (cardBtnCount >= 2 || (cardBtnCount >= 1 && isExplicitPick) || (cardBtnCount >= 1 && !titleCard));
+    const isSelectionModal = !isConfirmModal && !isYesNoSkillConfirm && (hasCardButtons || isExplicitPick);
+    const card = isSelectionModal ? null : (titleCard || (singleOptionEntry ? singleOptionEntry.card : null));
+
+    if (parsedTitle.kwCls) {
+      const kTone = toneClassForKw(parsedTitle.kwCls);
+      if (kTone) modal.classList.add(kTone);
+    } else if (/ยอมแพ้|ทำลาย|ทิ้ง/.test(title)) modal.classList.add('um-tone-danger');
     else if (/⚡|สกิล|ความสามารถ/.test(title)) modal.classList.add('um-tone-arcane');
-    h2.textContent = text;
 
     let ring = null;
     if (card) {
-      // แยก "📜 ความสามารถ:" ออกจากคำถาม แล้ววางคู่กับรูปการ์ด
-      const [question, ability] = description.split(/\n*📜\s*ความสามารถ:\s*\n?/);
-      desc.textContent = (question || '').trim();
+      const tone = ct.toneOf(card);
+      const toneCls = tone === 'spell' ? 'um-card-spell'
+        : tone === 'arcane' ? 'um-card-arcane' : 'um-card-monster';
+      modal.classList.add('um-card-confirm', toneCls);
+
+      // แยก "📜 ความสามารถ:" ออกจากคำถาม (ถ้าสกิลป๊อปอัปไม่ได้แนบมา ให้ดึงจากตัวการ์ดจริงทันที จะไม่ขึ้นว่าง)
+      const [rawQuestion, explicitAbility] = description.split(/\n*📜\s*ความสามารถ:\s*\n?/);
+      const qClean = (rawQuestion || '').trim();
+      const fullAbility = (explicitAbility && explicitAbility.trim())
+        ? explicitAbility.trim()
+        : (typeof getCardDescription === 'function' ? getCardDescription(card) : (card.desc || ''));
+      const primaryBtnEl = singleOptionEntry ? singleOptionEntry.btn : buttons[0];
+      const primaryBtnRaw = primaryBtnEl ? (primaryBtnEl.textContent || '') : '';
+      const meta = cardConfirmMeta(card, `${qClean} ${primaryBtnRaw}`, text, parsedTitle);
+      if (meta.kwCls) {
+        const kTone = toneClassForKw(meta.kwCls);
+        if (kTone) modal.classList.add(kTone);
+      }
+
+      // ถ้าเป็นหน้าต่างสกิลที่เด้งทำงาน (ไม่ใช่ตอนลงการ์ด/ร่ายเวทปกติจากมือ) ให้คัดแสดงเฉพาะบรรทัดสกิลที่กำลังเกิดจริง
+      const isSummonOrNormalPlay = /ยืนยันการใช้งานการ์ด/.test(title) && /อัญเชิญ|ลงสนาม|คอล|วางทับ|ใช้งานการ์ดเวทมนตร์|ร่ายเวท|ส่งสายลับ/.test(qClean);
+      const filteredAbility = (!isSummonOrNormalPlay && ct.filterTriggeredAbility)
+        ? ct.filterTriggeredAbility(fullAbility, `${text} ${qClean} ${primaryBtnRaw}`, meta.kwCls)
+        : fullAbility;
+      const isAbilityTrimmed = filteredAbility.trim() !== fullAbility.trim();
+
+      const kickerRow = document.createElement('div');
+      kickerRow.className = 'um-kicker-row um-x';
+      const kicker = document.createElement('span');
+      kicker.className = 'um-card-kicker' + (meta.kwCls ? ' ' + meta.kwCls : '');
+      kicker.textContent = meta.kicker;
+      kickerRow.appendChild(kicker);
+      const subBadgeText = isSingleCardReaction
+        ? (/โจมตี/.test(text) ? '⚡ ตอบโต้การโจมตี' : text)
+        : (parsedTitle.sub && !isConfirmModal && !parsedTitle.sub.toLowerCase().includes(card.name.toLowerCase()) ? parsedTitle.sub : '');
+      if (subBadgeText) {
+        const subPill = document.createElement('span');
+        subPill.className = 'um-card-sub';
+        subPill.textContent = subBadgeText;
+        kickerRow.appendChild(subPill);
+      }
+      h2.before(kickerRow);
+
+      h2.textContent = card.name;
+
+      const shortQ = qClean.replace(/^คุณต้องการ\s*/, '').replace(/\s*ใช่หรือไม่\??$/, '').trim();
+      desc.innerHTML = ct.formatPromptHTML(shortQ || qClean);
+      desc.style.display = (shortQ || qClean) ? '' : 'none';
+
+      if (/^ยืนยันการใช้งานการ์ด|^ยืนยันการใช้การ์ด/i.test(text) && buttons.length === 2) {
+        const primaryBtn = buttons[0];
+        const cancelBtn = buttons[1];
+        if (/^✅?\s*ยืนยัน\s*\(/.test(primaryBtn.textContent || '')) {
+          primaryBtn.textContent = (window.isMobileUI && window.isMobileUI()) ? '✅ ยืนยัน' : meta.cta;
+        }
+        if (/^❌?\s*ยกเลิก$/.test((cancelBtn.textContent || '').trim())) {
+          cancelBtn.textContent = 'ยกเลิก';
+        }
+      } else if (isSingleCardReaction && singleOptionEntry) {
+        // ปุ่มตอบโต้สกิลเดี่ยว (เช่น POM POM): ตัดคำอธิบายยาวหลัง ":" ออกให้ปุ่มคมชัด (ยังคงชื่อการ์ดไว้เพื่อให้โหมดฝึกหาเจอ)
+        const colonIdx = primaryBtnRaw.indexOf(':');
+        if (colonIdx > 0 && primaryBtnRaw.length > 36) {
+          const shortBtn = primaryBtnRaw.slice(0, colonIdx).trim();
+          if (shortBtn.toLowerCase().includes(card.name.toLowerCase())) {
+            singleOptionEntry.btn.textContent = shortBtn;
+          }
+        }
+      }
+
       const row = document.createElement('div'); row.className = 'um-card-row um-x';
+      const artWrap = document.createElement('div'); artWrap.className = 'um-card-art-wrap';
       const img = document.createElement('img'); img.src = card.image; img.alt = card.name; img.decoding = 'async';
+      artWrap.appendChild(img);
+
       const ab = document.createElement('div'); ab.className = 'um-ability';
-      if (card.type === 'Monster') ab.insertAdjacentHTML('beforeend', `<span class="um-stat">⚔️ พลังโจมตี ${card.power}</span>`);
-      const lab = document.createElement('span'); lab.className = 'um-ability-label'; lab.textContent = 'ความสามารถ';
-      ab.appendChild(lab); ab.appendChild(document.createTextNode((ability || '').trim() || '—'));
-      row.appendChild(img); row.appendChild(ab);
+      const chips = [];
+      if (card.type === 'Monster') chips.push(`<span class="um-stat">⚔ พลังโจมตี ${card.power}</span>`);
+      else if (card.type === 'Leader') chips.push(`<span class="um-stat is-hp">👑 HP ${card.maxHp || 6}</span>`);
+      const typeTxt = ct.typeLabel(card.type);
+      if (typeTxt) chips.push(`<span class="um-meta-chip is-type">${ct.esc(typeTxt)}</span>`);
+      if (card.tribe) chips.push(`<span class="um-meta-chip is-tribe">เผ่า ${ct.esc(card.tribe)}</span>`);
+      if (card.rarity) chips.push(`<span class="um-meta-chip is-rar rar-${ct.esc(card.rarity)}">${ct.esc(card.rarity)}</span>`);
+      if (chips.length) ab.insertAdjacentHTML('beforeend', `<div class="um-meta-chips">${chips.join('')}</div>`);
+
+      const lab = document.createElement('span'); lab.className = 'um-ability-label'; lab.textContent = isAbilityTrimmed ? 'ความสามารถที่ทำงาน' : 'ความสามารถการ์ด';
+      const body = document.createElement('div'); body.className = 'um-ability-body';
+      body.innerHTML = ct.formatAbilityHTML(filteredAbility);
+      ab.append(lab, body);
+
+      row.append(artWrap, ab);
       desc.after(row);
-      if (!reduce) live.push(gsap.from(row.children, { x: i => (i ? 18 : -18), opacity: 0, duration: .35, stagger: .06, delay: .08, ease: 'power3.out' }));
+
+      // ซ่อน #choice-modal-preview ดิบของ game.js เพื่อไม่ให้ขึ้นซ้ำ และแสดงการ์ดเป้าหมาย/การ์ดฝ่ายตรงข้ามอย่างสวยงามแทน
+      const gamePreview = modal.querySelector('#choice-modal-preview');
+      if (gamePreview) gamePreview.style.display = 'none';
+      const previewCards = extra && Array.isArray(extra.previewCards) ? extra.previewCards : [];
+      const targetCards = previewCards.filter(pc => pc && pc.id !== card.id && pc.name !== card.name);
+      // กรณีตอบโต้การโจมตีเดี่ยว (เช่น POM POM) และ game.js ไม่ได้ส่ง previewCards: ดึงการ์ดผู้โจมตีจากคำถามมาโชว์
+      let targetTag = '🎯 การ์ดเป้าหมาย / การ์ดที่กำลังทำงาน';
+      let targetSkillHint = (extra && extra.targetSkillHint) ? extra.targetSkillHint : null;
+      if (targetCards.length === 0 && isSingleCardReaction && /โจมตี/.test(qClean)) {
+        const atkMatch = qClean.match(/["“]([^"”]+)["”]\s*(?:\(Power[^)]*\))?\s*กำลังโจมตี/);
+        if (atkMatch) {
+          const atkCard = findCard(`"${atkMatch[1]}"`);
+          if (atkCard && atkCard.id !== card.id) {
+            targetCards.push(atkCard);
+            targetTag = '⚔️ การ์ดที่กำลังโจมตีเข้ามา';
+            targetSkillHint = { context: 'โจมตี ทำลายยูนิทสำเร็จ ลีดเดอร์ สแตร์น สแตนด์', kwCls: 'is-auto' };
+          }
+        }
+      }
+      let insertAfterEl = row;
+      targetCards.forEach(tc => {
+        const bar = buildTargetCardBar(tc, ct, targetTag, targetSkillHint);
+        insertAfterEl.after(bar);
+        insertAfterEl = bar;
+      });
+
+      if (!reduce) live.push(gsap.from(row.children, { x: i => (i ? 18 : -18), opacity: 0, duration: .34, stagger: .06, delay: .06, ease: 'power3.out' }));
     } else {
-      if (glyph) {
-        ring = iconRing(glyph); box.insertBefore(ring, h2);
+      // หน้าต่างเลือกการ์ด / สกิลเลือกเป้าหมาย / ยืนยันทั่วไป: ใช้หัวข้อสไตล์ใหม่ (ป้ายคีย์เวิร์ดแยกสี + ชื่อ + ป้ายย่อย) แทนวงกลมอีโมจิเก่า
+      const kickerRow = document.createElement('div');
+      kickerRow.className = 'um-kicker-row um-x';
+      if (parsedTitle.kw) {
+        const kwPill = document.createElement('span');
+        kwPill.className = 'um-card-kicker' + (parsedTitle.kwCls ? ' ' + parsedTitle.kwCls : '');
+        kwPill.textContent = parsedTitle.kw;
+        kickerRow.appendChild(kwPill);
+      } else if (titleCard && (titleCard.type === 'NormalSpell' || titleCard.type === 'ReactionSpell' || titleCard.type === 'LandSpell')) {
+        modal.classList.add('um-tone-arcane');
+        const pill = document.createElement('span');
+        pill.className = 'um-card-kicker is-spell';
+        pill.textContent = ct.typeLabel(titleCard.type) || 'เวทมนตร์';
+        kickerRow.appendChild(pill);
+      } else {
+        const fallbackLabel = /ยอมแพ้/.test(text) ? '🏳️ ยืนยันการตัดสินใจ'
+          : /โจมตี/.test(text) ? '⚡ ตอบโต้การโจมตี'
+          : /วางทับ/.test(text) ? '🔄 วางทับยูนิต'
+          : isExplicitPick ? '🃏 เลือกการ์ดเป้าหมาย'
+          : (glyph ? `${glyph} แจ้งเตือนสกิล` : '⚡ สกิลการ์ด');
+        const pill = document.createElement('span');
+        pill.className = 'um-card-kicker';
+        pill.textContent = fallbackLabel;
+        kickerRow.appendChild(pill);
       }
-      // หากเป็นหน้าต่างค้นหา/เลือกการ์ดที่มีความสามารถต่อท้าย ให้ซ่อนส่วน "📜 ความสามารถ:" เพื่อให้แสดงผลรูปการ์ดได้เต็มตา
-      if (/\n*📜\s*ความสามารถ:/.test(description)) {
-        const [question] = description.split(/\n*📜\s*ความสามารถ:\s*\n?/);
-        desc.textContent = (question || '').trim();
+      if (parsedTitle.sub) {
+        const subPill = document.createElement('span');
+        subPill.className = 'um-card-sub';
+        subPill.textContent = parsedTitle.sub;
+        kickerRow.appendChild(subPill);
       }
+      h2.before(kickerRow);
+      h2.textContent = parsedTitle.main || text;
+
+      // หากเป็นหน้าต่างค้นหา/เลือกการ์ดหรือสกิลถาม ให้จัดข้อความให้อ่านง่ายด้วยสไตล์เดียวกัน
+      const [questionOnly] = description.split(/\n*📜\s*ความสามารถ:\s*\n?/);
+      const qDisplay = (questionOnly || '').trim().replace(/\s*[:：]\s*$/, '');
+      desc.style.display = qDisplay ? '' : 'none';
+      desc.innerHTML = ct.formatPromptHTML(qDisplay);
       convertCardButtonsToGrid(modal);
     }
     if (!reduce) animateConfirm(box, ring, glyph);
@@ -458,7 +709,7 @@
   // extra.previewCards: รายการการ์ดที่ต้องการแสดงเป็นรูป (ดูอย่างเดียว ไม่ต้องคลิก) ใต้คำถาม
   window.showChoiceModal = function (title, description, options, extra) {
     const r = orig.apply(this, arguments);
-    try { decorate(String(title || ''), String(description || '')); } catch (e) { console.warn('[choice-ui]', e); }
+    try { decorate(String(title || ''), String(description || ''), extra || null); } catch (e) { console.warn('[choice-ui]', e); }
     try { renderPreviewCards(extra && extra.previewCards); } catch (e) { console.warn('[choice-ui preview]', e); }
     return r;
   };
@@ -466,18 +717,39 @@
   function renderPreviewCards(cards) {
     if (!Array.isArray(cards) || cards.length === 0) return;
     const modal = document.getElementById('custom-choice-modal'); if (!modal) return;
-    if (modal.classList.contains('um-has-card-grid')) return;
-    const buttons = modal.querySelector('#choice-modal-buttons'); if (!buttons) return;
-    // game.js วาดพรีวิวของตัวเองไว้ใน #choice-modal-preview ด้วย: ซ่อนไว้ ไม่งั้นการ์ดขึ้นซ้ำ 2 ชุด
+    // ซ่อน #choice-modal-preview ดิบของ game.js เสมอ ไม่งั้นการ์ดจะขึ้นซ้ำ 2 ชุดเหนือกริดเลือกการ์ด
     const gamePreview = modal.querySelector('#choice-modal-preview');
     if (gamePreview) gamePreview.style.display = 'none';
+    // โหมด um-card-confirm แสดงแถบเป้าหมายสวย ๆ ไปแล้ว ไม่ต้องวาดกริดซ้ำ
+    if (modal.classList.contains('um-card-confirm')) return;
+
+    const buttons = modal.querySelector('#choice-modal-buttons'); if (!buttons) return;
+    const pickGrid = modal.querySelector('.um-card-pick-grid:not(.um-card-preview-grid)');
+    // กรองใบที่มีอยู่ในกริดเลือกแล้วออก จะได้ไม่ขึ้นซ้ำซ้อน (คงเฉพาะใบที่ "เปิดดูอย่างเดียว" เช่น ไอโอ๊ตบ้าทุกสิ่ง)
+    const existingKeys = new Set();
+    if (pickGrid) {
+      pickGrid.querySelectorAll('.um-card-pick-item[data-card-key]').forEach(el => {
+        if (el.dataset.cardKey) existingKeys.add(el.dataset.cardKey);
+      });
+    }
+    const distinctCards = cards.filter(c => {
+      if (!c) return false;
+      const k1 = c.uid || '';
+      const k2 = c.id || '';
+      const k3 = c.name || '';
+      if (pickGrid && ((k1 && existingKeys.has(k1)) || (!k1 && k2 && existingKeys.has(k2)) || (!k1 && !k2 && k3 && existingKeys.has(k3)))) {
+        return false;
+      }
+      return true;
+    });
+    if (distinctCards.length === 0) return;
+
     modal.classList.add('um-choice', 'um-has-card-grid');
-    // แสดงรูปการ์ดแทนวงแหวนไอคอน
     modal.querySelectorAll('.um-choice-icon').forEach(n => n.remove());
     const grid = document.createElement('div');
     grid.className = 'um-card-pick-grid um-card-preview-grid um-x';
     const owner = (typeof gameState !== 'undefined' && gameState) ? gameState.player : null;
-    cards.forEach((card, idx) => {
+    distinctCards.forEach((card, idx) => {
       const item = document.createElement('div');
       item.className = 'um-card-pick-item is-preview';
       let cardEl;
@@ -498,7 +770,6 @@
         live.push(gsap.from(item, { y: 18, scale: 0.92, opacity: 0, duration: 0.32, delay: 0.06 + idx * 0.06, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }));
       }
     });
-    const pickGrid = modal.querySelector('.um-card-pick-grid:not(.um-card-preview-grid)');
     // มีทั้งการ์ดเปิดดูและการ์ดให้เลือก: รวมเป็นแถวเดียว (ใบที่เปิดดูอยู่ซ้าย) ให้หน้าต่างพอดีจอ ไม่ต้องเลื่อน
     if (pickGrid) pickGrid.prepend(...grid.children);
     else buttons.parentNode.insertBefore(grid, buttons);

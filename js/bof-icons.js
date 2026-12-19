@@ -41,4 +41,198 @@
   }
 
   window.BOFIcon = BOFIcon;
+
+  // ตัวจัดรูปแบบข้อความการ์ดกลาง (ใช้ร่วมกันในหน้าต่างยืนยัน / สกิลป๊อปอัป / Tooltip / Holo Inspect / ประวัติการต่อสู้)
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function typeLabel(type) {
+    if (type === 'Monster') return 'ยูนิต';
+    if (type === 'NormalSpell') return 'เวทปกติ';
+    if (type === 'ReactionSpell') return 'เวทรีแอค';
+    if (type === 'LandSpell') return 'แลนด์สเปล';
+    if (type === 'Leader') return 'ลีดเดอร์';
+    return type || '';
+  }
+  function toneOf(card) {
+    if (!card) return 'monster';
+    if (card.type === 'NormalSpell') return 'spell';
+    if (card.type === 'ReactionSpell' || card.type === 'LandSpell') return 'arcane';
+    if (card.type === 'Leader') return 'leader';
+    return 'monster';
+  }
+  const KW_RE = /^(ออโต้(?:\s*(?:เมื่อ[^:：]+|ลงสนาม|\/\s*\d*\s*(?:เทิร์น|เกม)|\([^)]+\)))?|ต่อเนื่อง|สั่งใช้(?:งาน)?(?:\s*(?:จากบนมือ|จากนรก|ในนรก|จากมิติมืด|เวทรีแอค(?:ชั่น)?))?(?:\s*\/\s*(?:\d+\s*)?(?:เทิร์นละครั้ง|เทิร์น|เกม))?|คำสั่งเสีย|เมื่อถูกทำลาย(?:จากการต่อสู้)?|เวทมนตร์(?:รีแอค(?:ชั่น)?)?|เวทรีแอค(?:ชั่น)?|รีแอคชั่น|แลนด์สเปล|เงื่อนไข(?:สกิล)?)\s*[:：]\s*(.+)$/;
+  const RULE_PREFIX_RE = /^(?:\[(ใส่ได้\s*\d+\s*ใบ|ห้ามอัญเชิญปกติ|ฟิวชั่น[^\]]*)\]\s*|(ห้ามอัญเชิญปกติ)\s*\|\s*)+/;
+
+  function classifyKeyword(kw) {
+    const s = String(kw || '').trim();
+    if (!s) return '';
+    if (/เวทมนตร์|เวทรีแอค|รีแอค|แลนด์สเปล|เงื่อนไข/.test(s)) return 'is-spell';
+    if (/^ออโต้/.test(s)) return 'is-auto';
+    if (/^ต่อเนื่อง/.test(s)) return 'is-cont';
+    if (/^สั่งใช้/.test(s)) return 'is-act';
+    if (/^(?:คำสั่งเสีย|เมื่อถูกทำลาย)/.test(s)) return 'is-death';
+    return '';
+  }
+
+  function renderKeywordBadge(kw, cls) {
+    const c = cls || classifyKeyword(kw);
+    if (!c) return esc(kw);
+    return `<span class="um-kw ${c}">${esc(kw)}</span>`;
+  }
+
+  function formatAbilityHTML(raw, emptyText) {
+    const clean = String(raw || '').trim();
+    if (!clean || clean === '—' || clean === '-' || /^ไม่มีความสามารถพิเศษ\.?$/.test(clean)) {
+      return `<p class="um-ab-empty">${esc(emptyText || 'ไม่มีความสามารถพิเศษ · ยูนิตสายโจมตีพื้นฐาน')}</p>`;
+    }
+    const lines = clean.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    return lines.map(line => {
+      // แยกแท็กกติกาต้นบรรทัด เช่น [ใส่ได้ 1 ใบ] หรือ ห้ามอัญเชิญปกติ |
+      let rest = line;
+      const tags = [];
+      const tagM = rest.match(RULE_PREFIX_RE);
+      if (tagM) {
+        const prefixStr = tagM[0];
+        const parts = [...prefixStr.matchAll(/\[([^\]]+)\]|(ห้ามอัญเชิญปกติ)/g)].map(x => (x[1] || x[2] || '').trim()).filter(Boolean);
+        tags.push(...parts);
+        rest = rest.slice(prefixStr.length).trim();
+      }
+      const tagsHtml = tags.map(t => `<span class="um-rule-tag">${esc(t)}</span>`).join('');
+
+      // กรณีบรรทัดแท็กแลนด์สเปลเดี่ยว เช่น [แลนด์สเปล — แสดงผลเฉพาะเมื่ออยู่ในมิติมืด]
+      const landM = rest.match(/^\[(แลนด์สเปล)\s*[—-]\s*([^\]]+)\]$/);
+      if (landM) {
+        return `<div class="um-ab-line">${tagsHtml}${renderKeywordBadge(landM[1], 'is-spell')}<span class="um-ab-txt">${esc(landM[2].trim())}</span></div>`;
+      }
+
+      const m = rest.match(KW_RE);
+      if (m) {
+        const kw = m[1].trim();
+        const body = m[2].trim();
+        const cls = classifyKeyword(kw) || 'is-spell';
+        return `<div class="um-ab-line">${tagsHtml}<span class="um-kw ${cls}">${esc(kw)}</span><span class="um-ab-txt">${esc(body)}</span></div>`;
+      }
+      if (tags.length && !rest) {
+        return `<div class="um-ab-line">${tagsHtml}</div>`;
+      }
+      return `<div class="um-ab-line">${tagsHtml}<span class="um-ab-txt">${esc(rest || line)}</span></div>`;
+    }).join('');
+  }
+
+  const FOOTNOTE_LINE_RE = /^(?:\*การ์ดใบนี้|\*ความสามารถของ|\[(?:ฟิวชั่น|ใส่ได้\s*\d+\s*ใบ|ห้ามอัญเชิญปกติ)[^\]]*\]$)/;
+  const SKILL_PHRASES = [
+    'ยกเลิกความสามารถ', 'ยกเลิกการโจมตี', 'ทำลายการ์ดนั้น', 'ทำลายยูนิท', 'ทำลายการ์ด', 'ทำลาย',
+    'กลับขึ้นมือ', 'ขึ้นมือ', 'ทิ้งการ์ด', 'ทิ้งมือ', 'ใบบนสุด', 'คู่หู', 'Rest',
+    'สแตร์น', 'สแตนด์', 'Stand', 'ฟื้นฟู', 'พลังชีวิต', 'HP',
+    'ลดพลัง', 'เพิ่มพลัง', 'พลังโจมตี', 'มิติมืด', 'จั่ว', 'คอล', 'อัญเชิญ', 'เปลี่ยนเป้าหมาย',
+    'เมื่อลงสนาม', 'ลงสนาม', 'เมื่อจบการโจมตี', 'เมื่อเข้าแบทเทิลเฟส', 'รับการโจมตี', 'ป้องกัน',
+    'สูญเสียพลังชีวิต', 'เสียพลังชีวิต', 'เมื่อถูกทำลาย', 'กลับเข้ากอง',
+    'สลับกอง', 'อนาคต', 'บังคับทิ้ง', 'ลีดเดอร์', 'โจมตีอีกครั้ง', 'โจมตี', 'เวทมนตร์',
+    '1 ใบ', '2 ใบ', '3 ใบ', '5 ใบ', '8 ใบ'
+  ];
+
+  // คัดเฉพาะบรรทัดสกิลที่กำลังเกิดจริงในหน้าต่างถามใช้สกิล (ไม่แสดงสกิลอื่นที่ไม่เกี่ยวและบรรทัดเงื่อนไขท้ายการ์ด)
+  function filterTriggeredAbility(rawAbility, contextText, kwCls) {
+    const clean = String(rawAbility || '').trim();
+    if (!clean) return clean;
+    const allLines = clean.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    if (allLines.length <= 1) return clean;
+
+    const skillLines = allLines.filter(l => !FOOTNOTE_LINE_RE.test(l));
+    const pool = skillLines.length ? skillLines : allLines;
+    if (pool.length <= 1) return pool[0];
+
+    const ctx = String(contextText || '');
+    const ctxLow = ctx.toLowerCase();
+    const scored = pool.map(line => {
+      let score = 0;
+      const stripped = line.replace(RULE_PREFIX_RE, '').trim();
+      const km = stripped.match(KW_RE);
+      const lineKw = km ? km[1].trim() : '';
+      const lineKwCls = lineKw ? classifyKeyword(lineKw) : '';
+
+      if (kwCls) {
+        if (lineKwCls === kwCls) score += 40;
+        else if (lineKwCls && lineKwCls !== kwCls) score -= 28;
+      }
+
+      if (/ในนรก|จากนรก/.test(ctx) && /นรก/.test(line)) score += 36;
+      if (/จากบนมือ|บนมือ/.test(ctx) && /จากบนมือ|บนมือ/.test(lineKw || line)) score += 26;
+      if (/จากมิติมืด|มิติมืด/.test(ctx) && /มิติมืด/.test(line)) score += 22;
+      if (/บนสนาม/.test(ctx) && !/จากบนมือ|ในนรก|จากนรก|จากมิติมืด/.test(ctx) && /(?:จากบนมือ|ในนรก|จากนรก|จากมิติมืด)/.test(lineKw)) {
+        score -= 26;
+      }
+      if (/1\s*(?:ครั้ง\/)?เทิร์น/.test(ctx) && /(?:1\s*เทิร์น|เทิร์นละครั้ง|1\s*ครั้ง)/.test(line)) score += 14;
+      if (/2\s*(?:ครั้ง\/)?เทิร์น/.test(ctx) && /2\s*เทิร์น/.test(line)) score += 14;
+      if (/1\s*(?:ครั้ง\/)?เกม/.test(ctx) && /1\s*เกม/.test(line)) score += 22;
+
+      const lineLow = line.toLowerCase();
+      for (const p of SKILL_PHRASES) {
+        const pLow = p.toLowerCase();
+        if (ctxLow.includes(pLow) && lineLow.includes(pLow)) score += 18;
+      }
+      return { line, score };
+    });
+
+    const maxScore = Math.max(...scored.map(s => s.score));
+    if (maxScore <= 0) return pool.join('\n');
+    const winners = scored.filter(s => s.score === maxScore).map(s => s.line);
+    return winners.join('\n');
+  }
+
+  function formatPromptHTML(raw) {
+    const safe = esc(String(raw || '').trim());
+    if (!safe) return '';
+    return safe
+      .replace(/&quot;([^&]+?)&quot;/g, '<b class="um-hl-card">“$1”</b>')
+      .replace(/“([^”]+)”/g, '<b class="um-hl-card">“$1”</b>')
+      .replace(/(เผ่า\s*[^\s,.:()!?]+)/g, '<b class="um-hl-tribe">$1</b>')
+      .replace(/([+-]\d+(?:\s*(?:หน่วย|HP))?|Power\s+\d+)/g, '<b class="um-hl-num">$1</b>')
+      .replace(/(\((?:ใช้ได้\s*)?(?:เวทรีแอค\s*)?\d+\s*ครั้ง\/(?:เทิร์น|เกม)\))/g, '<span class="um-hl-limit">$1</span>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function stripOuterBrackets(s) {
+    return String(s || '').trim().replace(/^\[([^\]]+)\]$/, '$1').trim();
+  }
+
+  function parseModalTitle(rawTitle) {
+    let clean = String(rawTitle || '').trim();
+    let trailingSub = '';
+    // แยกตัวนับขั้นตอนท้ายชื่อ เช่น "(ใบที่ 1/2)" หรือ "(1/2)" ออกเป็นป้ายย่อย
+    const stepM = clean.match(/\s*\(((?:ใบที่\s*)?\d+\s*\/\s*\d+)\)\s*$/);
+    if (stepM) {
+      trailingSub = stepM[1].trim();
+      clean = clean.slice(0, stepM.index).trim();
+    }
+    // กรณี "ออโต้: ชื่อการ์ด", "สั่งใช้งานในนรก: ชื่อการ์ด", "เวทมนตร์รีแอค: ชื่อการ์ด"
+    const m = clean.match(KW_RE);
+    if (m) {
+      const kw = m[1].trim();
+      return { kw, kwCls: classifyKeyword(kw), main: stripOuterBrackets(m[2]), sub: trailingSub };
+    }
+    // กรณี "สกิลออโต้ของ เอมิ (โจมตีอีกครั้ง)"
+    const autoOf = clean.match(/^สกิล(ออโต้)ของ\s+([^(]+?)(?:\s*\(([^)]+)\))?$/);
+    if (autoOf) {
+      return { kw: autoOf[1], kwCls: 'is-auto', main: stripOuterBrackets(autoOf[2]), sub: (autoOf[3] || trailingSub).trim() };
+    }
+    // กรณี "ชื่อการ์ด (ออโต้ลงสนาม)" หรือ "UNBODIED FLESH (เวทมนตร์รีแอค)"
+    const parenKw = clean.match(/^([^(]+?)\s*\((ออโต้[^)]*|ต่อเนื่อง[^)]*|สั่งใช้[^)]*|คำสั่งเสีย[^)]*|เวทมนตร์[^)]*|รีแอค[^)]*|แลนด์สเปล[^)]*)\)$/);
+    if (parenKw) {
+      const kw = parenKw[2].trim();
+      return { kw, kwCls: classifyKeyword(kw), main: stripOuterBrackets(parenKw[1]), sub: trailingSub };
+    }
+    // กรณี "ชื่อการ์ด: สกิลเมื่อลงสนาม / เลือกเป้าหมาย..."
+    const colon = clean.match(/^([^:：]+)\s*[:：]\s*(.+)$/);
+    if (colon) {
+      const left = stripOuterBrackets(colon[1]), right = colon[2].trim();
+      const leftCls = classifyKeyword(left);
+      if (leftCls) return { kw: left, kwCls: leftCls, main: stripOuterBrackets(right), sub: trailingSub };
+      return { kw: '', kwCls: '', main: left, sub: trailingSub ? `${right} · ${trailingSub}` : right };
+    }
+    return { kw: '', kwCls: '', main: stripOuterBrackets(clean), sub: trailingSub };
+  }
+
+  window.BOFCardText = { esc, typeLabel, toneOf, classifyKeyword, renderKeywordBadge, formatAbilityHTML, filterTriggeredAbility, formatPromptHTML, parseModalTitle };
 })();

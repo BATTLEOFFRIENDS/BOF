@@ -137,6 +137,7 @@
   SummonFx.play = function (slotEl, cardEl) {
     if (!slotEl || !cardEl || !cardEl.isConnected) return;
     const r = TIER[cardEl.dataset.rarity] ? cardEl.dataset.rarity : 'N';
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playCardPlay === 'function') window.BOF_AUDIO.playCardPlay(r);
     const color = getComputedStyle(document.documentElement).getPropertyValue(COLOR_VAR[r]).trim() || '#8f97b8';
 
     if (reducedMotion()) {

@@ -2396,6 +2396,7 @@
 .sh-buy.is-owned { background: rgba(30, 41, 59, 0.85); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
 .sh-price { display: inline-flex; align-items: center; gap: 4px; }
 .sh-ico-coin, .sh-ico-shard { width: 16px; height: 16px; flex-shrink: 0; }
+.sh-buy:not(:disabled):not(.is-owned) .sh-ico-coin { filter: drop-shadow(0 0 1px rgba(26, 20, 5, .95)) brightness(.65) contrast(1.45); }
 
 @media (max-width: 767px) {
   #bof-shop-dialog .sh-top { gap: 8px; }

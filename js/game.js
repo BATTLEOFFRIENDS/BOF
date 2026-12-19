@@ -75,7 +75,64 @@ function isMonsterImmuneToEnemyEffects(monster, boardOwner = null) {
   if (boardOwner && Array.isArray(boardOwner.board) && boardOwner.board.some(m => m && m.id === 'BT02_09') && monster.name && (monster.name.toUpperCase().startsWith('THE ') || monster.name.toUpperCase() === 'THE' || (monster.id && monster.id.startsWith('KL')))) return true;
   return false;
 }
-function checkSparkconCancelBeforeAction(caster, card, proceedCallback, cancelCallback) {
+function getEffectTriggerHint(effectDef) {
+  if (!effectDef) return { context: '', kwCls: '' };
+  const map = {
+    ON_SUMMON: { context: 'เมื่อลงสนาม ลงสนาม', kwCls: 'is-auto' },
+    ON_SUMMON_BY_EFFECT: { context: 'เมื่อลงสนาม ลงสนาม', kwCls: 'is-auto' },
+    ON_DESTROY: { context: 'คำสั่งเสีย เมื่อถูกทำลาย', kwCls: 'is-death' },
+    ON_BATTLE_DESTROY: { context: 'เมื่อถูกทำลายจากการต่อสู้ เมื่อถูกทำลาย', kwCls: 'is-death' },
+    ON_KILL_UNIT: { context: 'ทำลายยูนิทสำเร็จ โจมตี', kwCls: 'is-auto' },
+    ON_INTERCEPT: { context: 'รับการโจมตีแทนลีดเดอร์ ป้องกัน', kwCls: 'is-auto' },
+    ON_HIT_LEADER: { context: 'โจมตีลีดเดอร์สำเร็จ โจมตี', kwCls: 'is-auto' },
+    ACTIVATE_MAIN: { context: 'สั่งใช้งาน', kwCls: 'is-act' },
+    ACTIVATE_LEADER: { context: 'สั่งใช้งาน ลีดเดอร์', kwCls: 'is-act' },
+    ACTIVATE_GRAVE: { context: 'สั่งใช้งานจากนรก สั่งใช้งานในนรก นรก', kwCls: 'is-act' },
+    CAST_SPELL: { context: 'เวทมนตร์', kwCls: 'is-spell' }
+  };
+  const base = map[effectDef.trigger] || { context: '', kwCls: '' };
+  const stepTxt = Array.isArray(effectDef.steps) && typeof generateStepText === 'function'
+    ? effectDef.steps.map(generateStepText).filter(Boolean).join(' ')
+    : '';
+  return {
+    context: [base.context, effectDef.label || '', stepTxt].filter(Boolean).join(' ').trim(),
+    kwCls: base.kwCls
+  };
+}
+
+function inferActionSkillHint(caster, card, proceedCallback, explicitHint) {
+  if (explicitHint && (explicitHint.context || explicitHint.kwCls)) return explicitHint;
+  if (!card) return { context: '', kwCls: '' };
+  if (isSpellCard(card)) return { context: card.type === 'ReactionSpell' ? 'รีแอคชั่น โจมตี' : 'เวทมนตร์', kwCls: 'is-spell' };
+  const sameCard = c => c && (c === card || (card.uid && c.uid === card.uid));
+  const inHand = Array.isArray(caster?.hand) && caster.hand.some(sameCard);
+  const inGrave = Array.isArray(caster?.graveyard) && caster.graveyard.some(sameCard);
+  const inDark = Array.isArray(caster?.darkDimension) && caster.darkDimension.some(sameCard);
+  const onBoard = Array.isArray(caster?.board) && caster.board.some(sameCard);
+  const cbSrc = typeof proceedCallback === 'function' ? proceedCallback.toString() : '';
+
+  if (inGrave) return { context: 'สั่งใช้งานจากนรก สั่งใช้งานในนรก นรก', kwCls: 'is-act' };
+  if (inDark) return { context: 'สั่งใช้งาน จากมิติมืด มิติมืด', kwCls: 'is-act' };
+  if (inHand) return { context: 'สั่งใช้งานจากบนมือ จากบนมือ', kwCls: 'is-act' };
+  if (onBoard) {
+    if (/Summon|ON_SUMMON/i.test(cbSrc)) return { context: 'เมื่อลงสนาม ลงสนาม บนสนาม', kwCls: 'is-auto' };
+    if (/Rest/.test(cbSrc) && /drawCards/.test(cbSrc)) return { context: 'คู่หู Rest จั่ว บนสนาม', kwCls: '' };
+    if (/todoroRecover/i.test(cbSrc)) return { context: 'สั่งใช้งาน ขึ้นมือ บนสนาม 1 เทิร์น', kwCls: 'is-act' };
+    if (/todoroMill/i.test(cbSrc)) return { context: 'สั่งใช้งาน ทิ้งมือ ใบบนสุด บนสนาม 1 เทิร์น', kwCls: 'is-act' };
+    if (/BoardActivation|Activation|usedSkills|ACTIVATE_MAIN|todoro|hawks|ranger|roselia|marron|trailblazer/i.test(cbSrc)) {
+      return { context: 'สั่งใช้งาน บนสนาม 1 เทิร์น', kwCls: 'is-act' };
+    }
+    if (/Battle|Attack|Intercept|Destroy|Kill/i.test(cbSrc) || (typeof gameState !== 'undefined' && gameState && gameState.phase === 'Battle Phase')) {
+      let battleCtx = 'เมื่อจบการโจมตี โจมตี ทำลาย รับการโจมตี บนสนาม';
+      if (/discard|ทิ้ง/i.test(cbSrc)) battleCtx += ' ทิ้งการ์ด ทำลายยูนิท';
+      if (/heal|ฟื้นฟู|leader\.hp\s*=\s*Math\.min/i.test(cbSrc)) battleCtx += ' ลีดเดอร์ พลังชีวิต';
+      return { context: battleCtx, kwCls: 'is-auto' };
+    }
+  }
+  return { context: '', kwCls: '' };
+}
+
+function checkSparkconCancelBeforeAction(caster, card, proceedCallback, cancelCallback, actionHint = null) {
   if (typeof gameState === 'undefined' || !gameState || !caster || !card || card.type === 'Leader' || /^L0\d$/i.test(card.id)) {
     if (proceedCallback) proceedCallback();
     return;
@@ -208,6 +265,7 @@ function checkSparkconCancelBeforeAction(caster, card, proceedCallback, cancelCa
       return;
     }
 
+    const targetSkillHint = inferActionSkillHint(caster, card, proceedCallback, actionHint);
     showChoiceModal(
       '💥 ออโต้: สปาร์กซี่คอน',
       `ฝ่ายตรงข้ามกำลังสั่งใช้งาน "${card.name}"!\n\nต้องการใช้ความสามารถของ "สปาร์กซี่คอน" ยกเลิกความสามารถนั้น และทำลายการ์ดนั้นหรือไม่? (ใช้ได้ 1 ครั้ง/เทิร์น)`,
@@ -225,7 +283,7 @@ function checkSparkconCancelBeforeAction(caster, card, proceedCallback, cancelCa
           }
         }
       ],
-      { previewCards: [card] }
+      { previewCards: [card], targetSkillHint }
     );
   };
 
@@ -1306,6 +1364,27 @@ function updateLastPlayedCardWidget(info) {
 }
 
 function setLog(message) {
+  let matchedCard = null;
+  let actionSubText = '';
+  let actorTitle = '';
+
+  if (gameState._pendingBannerCard && (Date.now() - (gameState._pendingBannerCard.ts || 0) < 1800)) {
+    matchedCard = gameState._pendingBannerCard.card;
+    actionSubText = gameState._pendingBannerCard.actionSubText || '';
+    actorTitle = gameState._pendingBannerCard.actorName || '';
+    gameState._pendingBannerCard = null;
+  } else {
+    matchedCard = findCardMentionedInLog(message);
+  }
+
+  // แยกฝั่งผู้กระทำจริง (ไม่หลงคำว่า "ฝ่ายตรงข้าม" หรือ "ของ AI" ที่เป็นเป้าหมายของการกระทำเรา)
+  const msgNoTargetAI = message.replace(/(?:ของ|ใส่|ฝั่ง)\s*AI\b/gi, '');
+  const isExplicitAI = /🤖|\[เพื่อน\]|\[(?:AI|บอท)|\bAI\b|(?:^|\]\s*|:\s*)(?:ฝ่ายตรงข้าม|คู่แข่ง|บอท)/.test(msgNoTargetAI)
+    || /🤖|\bAI\b|ฝ่ายตรงข้าม|คู่แข่ง/.test(actorTitle);
+  const isExplicitPlayer = /(?:^|\]\s*|:\s*|["「])(?:คุณ|ผู้เล่น|ฝั่งเรา|ผู้เยี่ยมชม)|คลิกเลือก|ประกาศโจมตี|เลือกโจมตี|เทิร์นของคุณ/.test(message)
+    || /คุณ|ผู้เล่น|ฝั่งเรา|ผู้เยี่ยมชม/.test(actorTitle);
+  const isAI = isExplicitPlayer && !/🤖|\[เพื่อน\]|\[(?:AI|บอท)/.test(message) ? false : (isExplicitAI ? true : (gameState.activeTurn === 'ai'));
+
   const singleLog = document.getElementById('action-log');
   if (singleLog) {
     singleLog.textContent = message;
@@ -1317,7 +1396,7 @@ function setLog(message) {
     }
     const badge = document.getElementById('ticker-badge');
     if (badge) {
-      if (message.includes('🤖') || message.includes('AI') || message.includes('ฝ่ายตรงข้าม')) {
+      if (isAI) {
         badge.textContent = '🤖 คู่แข่ง';
         badge.style.background = '#ef4444';
       } else if (message.includes('⚡') || message.includes('สกิล') || message.includes('เวท') || message.includes('✨') || message.includes('🧀')) {
@@ -1337,7 +1416,7 @@ function setLog(message) {
   if (scrollbox) {
     const logItem = document.createElement('div');
     logItem.className = 'log-item';
-    if (message.includes('🤖') || message.includes('AI')) {
+    if (isAI) {
       logItem.classList.add('ai-action');
     }
     logItem.textContent = `[Turn ${gameState.turnCount}] ${message}`;
@@ -1350,20 +1429,6 @@ function setLog(message) {
   if (/โจมตี|ดาเมจ|⚔️|💥|ตี/i.test(message)) logCategory = 'ATTACK';
   else if (/เวท|สกิล|✨|⚡|🔮|🏰|🌌|🧀/i.test(message)) logCategory = 'SPELL';
   else if (/อัญเชิญ|ลงสนาม|คอล|🦖|👑/i.test(message)) logCategory = 'SUMMON';
-
-  const isAI = message.includes('🤖') || message.includes('AI') || message.includes('ฝ่ายตรงข้าม') || message.includes('[เพื่อน]');
-  let matchedCard = null;
-  let actionSubText = '';
-  let actorTitle = '';
-
-  if (gameState._pendingBannerCard && (Date.now() - (gameState._pendingBannerCard.ts || 0) < 1800)) {
-    matchedCard = gameState._pendingBannerCard.card;
-    actionSubText = gameState._pendingBannerCard.actionSubText || '';
-    actorTitle = gameState._pendingBannerCard.actorName || '';
-    gameState._pendingBannerCard = null;
-  } else {
-    matchedCard = findCardMentionedInLog(message);
-  }
 
   const entry = {
     id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1675,7 +1740,7 @@ function askCardUseConfirmation(card, actionTitle, onConfirmCallback, skipSparkc
           }
           checkSparkconCancelBeforeAction(gameState.player, card, () => {
             if (onConfirmCallback) onConfirmCallback();
-          });
+          }, null, { context: actionTitle || '', kwCls: /อัญเชิญ|ลงสนาม|คอล|วางทับ/.test(actionTitle || '') ? 'is-auto' : (/สกิล|สั่งใช้งาน|->|ลดพลัง|เพิ่มพลัง|นำ/.test(actionTitle || '') ? 'is-act' : '') });
         }
       },
       {
@@ -1740,7 +1805,14 @@ function openCardDetailModal(card, ownerContestant = null) {
 
   document.getElementById('detail-card-stats').style.whiteSpace = 'pre-line';
   document.getElementById('detail-card-stats').textContent = statsText;
-  document.getElementById('detail-card-desc').textContent = getCardDescription(card);
+  const detailDescEl = document.getElementById('detail-card-desc');
+  const detailDescTxt = getCardDescription(card);
+  if (window.BOFCardText) {
+    detailDescEl.classList.add('um-ability-body');
+    detailDescEl.innerHTML = window.BOFCardText.formatAbilityHTML(detailDescTxt);
+  } else {
+    detailDescEl.textContent = detailDescTxt;
+  }
   detailModal.style.display = 'flex';
 }
 
@@ -5045,7 +5117,11 @@ const EffectEngine = {
           bannerTitle = `⚡ สกิลทำงาน (${sidePrefix})`;
         }
 
-        const bannerDesc = (effectDef.label || sourceCard.desc || '').trim();
+        const effHint = getEffectTriggerHint(effectDef);
+        const rawBannerDesc = (effectDef.label || sourceCard.desc || '').trim();
+        const bannerDesc = (!effectDef.label && window.BOFCardText && typeof window.BOFCardText.filterTriggeredAbility === 'function' && rawBannerDesc)
+          ? window.BOFCardText.filterTriggeredAbility(rawBannerDesc, effHint.context, effHint.kwCls).trim()
+          : rawBannerDesc;
         if (typeof showCardShowcaseBanner === 'function') {
           showCardShowcaseBanner(sourceCard, bannerTitle, bannerDesc, bannerColor, 1400);
         }
@@ -5066,13 +5142,14 @@ const EffectEngine = {
       });
     };
 
+    const sparkActionHint = getEffectTriggerHint(effectDef);
     if (context.sourceCard?.type !== 'Leader' && (effectDef.trigger === 'CAST_SPELL' || effectDef.trigger === 'ACTIVATE_MAIN' || effectDef.trigger === 'ON_SUMMON' || effectDef.trigger === 'ON_SUMMON_BY_EFFECT' || effectDef.trigger === 'ON_KILL_UNIT' || effectDef.trigger === 'ON_HIT_LEADER' || effectDef.trigger === 'ON_INTERCEPT' || effectDef.trigger === 'ON_DESTROY' || effectDef.trigger === 'ON_BATTLE_DESTROY' || effectDef.trigger === 'ACTIVATE_GRAVE')) {
       if (context.caster !== gameState.player) {
         checkSparkconCancelBeforeAction(context.caster, context.sourceCard, () => {
           this.runCostQueue(costQueue, context, markSkillUsedAndRunSteps);
         }, () => {
           if (onComplete) onComplete();
-        });
+        }, sparkActionHint);
         return;
       }
       if (effectDef.trigger !== 'CAST_SPELL' && !(effectDef.trigger === 'ACTIVATE_MAIN' && Array.isArray(context.sourceCard?.effects) && context.sourceCard.effects.filter(e => e.trigger === 'ACTIVATE_MAIN').length === 1)) {
@@ -5080,7 +5157,7 @@ const EffectEngine = {
           this.runCostQueue(costQueue, context, markSkillUsedAndRunSteps);
         }, () => {
           if (onComplete) onComplete();
-        });
+        }, sparkActionHint);
         return;
       }
     }
@@ -10857,11 +10934,25 @@ function showCardShowcaseBanner(card, actorName, actionSubText, borderColor = '#
   const cutinImg = document.getElementById('cutin-img');
   if (cutinImg) cutinImg.src = card.image || '';
   const cutinActor = document.getElementById('cutin-actor');
-  if (cutinActor) cutinActor.textContent = actorName;
+  if (cutinActor) {
+    const rawActor = String(actorName || '');
+    const ct = window.BOFCardText;
+    const kwM = ct && rawActor.match(/^(AI\s+)?(ออโต้(?:\s*\/\s*\d+\s*เทิร์น)?|ต่อเนื่อง|สั่งใช้(?:งาน)?(?:\s*(?:จากบนมือ|จากนรก|ในนรก))?|คำสั่งเสีย|เมื่อถูกทำลาย|เวทมนตร์รีแอค(?:ชั่น)?|เวทรีแอค(?:ชั่น)?|รีแอคชั่น|แลนด์สเปล)(?:\s*[:：-]?\s*(.*))?$/);
+    if (kwM) {
+      const sidePrefix = kwM[1] ? `<span style="opacity:.85;margin-right:4px;">${ct.esc(kwM[1].trim())}</span>` : '';
+      const restTxt = kwM[3] ? `<span>${ct.esc(kwM[3].trim())}</span>` : '';
+      cutinActor.innerHTML = `${sidePrefix}${ct.renderKeywordBadge(kwM[2].trim())}${restTxt}`;
+    } else {
+      cutinActor.textContent = rawActor;
+    }
+  }
   const cutinTitle = document.getElementById('cutin-title');
   if (cutinTitle) cutinTitle.textContent = card.name;
   const cutinSub = document.getElementById('cutin-sub');
-  if (cutinSub) cutinSub.textContent = actionSubText;
+  if (cutinSub) {
+    if (window.BOFCardText) cutinSub.innerHTML = window.BOFCardText.formatPromptHTML(actionSubText);
+    else cutinSub.textContent = actionSubText;
+  }
   const cutinTurn = document.getElementById('cutin-turn');
   if (cutinTurn) cutinTurn.textContent = `TURN ${gameState.turnCount || 1}`;
 
@@ -12017,7 +12108,7 @@ function checkDefenderAttackReactions(attacker, defender, attackerSlot, targetTy
               const c = attacker.hand.splice(hIdx, 1)[0];
               resetCardStateForZoneChange(c);
               attacker.darkDimension.push(c);
-              setLog(`🌌 [คำเตือนต้องห้าม] ทั้งสองฝ่ายนำการ์ดบนมือ 1 ใบเข้ามิติมืด และยกเลิกการโจมตี!`);
+              setLog(`🌌 [AI - คำเตือนต้องห้าม] ทั้งสองฝ่ายนำการ์ดบนมือ 1 ใบเข้ามิติมืด และยกเลิกการโจมตี!`);
               checkGameOver();
             },
             onAllSelected: () => {
@@ -13838,8 +13929,10 @@ function openInterceptModal(attacker, attackerSlot, defender, standBlockerSlots,
   const attackerMonster = attacker.board[attackerSlot];
   const atkPwr = getEffectivePower(attackerMonster, attacker);
 
-  document.getElementById('intercept-desc').textContent =
-    `⚠️ "${attackerMonster.name}" (Power ${atkPwr}) กำลังโจมตี Leader ของคุณ! คลิกเลือก Monster ที่ Stand อยู่ฝั่งคุณเพื่อรับการโจมตีแทน:`;
+  const interceptDescEl = document.getElementById('intercept-desc');
+  const interceptMsg = `⚠️ "${attackerMonster.name}" (Power ${atkPwr}) กำลังโจมตี Leader ของคุณ! คลิกเลือก Monster ที่ Stand อยู่ฝั่งคุณเพื่อรับการโจมตีแทน:`;
+  if (window.BOFCardText) interceptDescEl.innerHTML = window.BOFCardText.formatPromptHTML(interceptMsg);
+  else interceptDescEl.textContent = interceptMsg;
 
   const listEl = document.getElementById('intercept-card-list');
   listEl.innerHTML = '';
@@ -16136,25 +16229,46 @@ function getOrCreateTooltipElement() {
 function showCardTooltip(event, card, ownerContestant = null) {
   if (!card) return;
   const tooltip = getOrCreateTooltipElement();
+  const ct = window.BOFCardText;
+  const esc = ct ? ct.esc : (s => String(s || ''));
+  const tone = ct ? ct.toneOf(card) : 'monster';
+  tooltip.dataset.tone = tone;
 
-  let statsHtml = '';
+  const chips = [];
   if (card.type === 'Monster') {
     const currentPwr = getEffectivePower(card, ownerContestant);
     const basePwr = card.basePower !== undefined ? card.basePower : card.power;
-    const tribeText = card.tribe ? ` | เผ่า: ${card.tribe}` : '';
-    statsHtml = `<div class="tooltip-stats">⚔️ พลังโจมตี: ${currentPwr} (พื้นฐาน: ${basePwr})${tribeText} | สถานะ: ${card.state || 'Stand'}</div>`;
+    const diff = currentPwr - basePwr;
+    const diffCls = diff > 0 ? ' is-buffed' : (diff < 0 ? ' is-debuffed' : '');
+    const diffTxt = diff !== 0 ? ` (${diff > 0 ? '+' : ''}${diff})` : '';
+    chips.push(`<span class="um-stat${diffCls}">⚔ พลังโจมตี ${currentPwr}${diffTxt}</span>`);
   } else if (card.type === 'Leader') {
-    const currentHp = card.hp !== undefined ? card.hp : card.maxHp;
-    statsHtml = `<div class="tooltip-stats">👑 พลังชีวิต (HP): ${currentHp} / ${card.maxHp}</div>`;
+    const currentHp = card.hp !== undefined ? card.hp : (card.maxHp || 6);
+    chips.push(`<span class="um-stat is-hp">❤️ HP ${currentHp}/${card.maxHp || 6}</span>`);
   }
+  const typeTxt = ct ? ct.typeLabel(card.type) : (card.type || '');
+  if (typeTxt) chips.push(`<span class="um-meta-chip is-type">${esc(typeTxt)}</span>`);
+  if (card.tribe) chips.push(`<span class="um-meta-chip is-tribe">เผ่า ${esc(card.tribe)}</span>`);
+  if (card.rarity) chips.push(`<span class="um-meta-chip is-rar rar-${esc(card.rarity)}">${esc(card.rarity)}</span>`);
+
+  // แสดงสถานะ Stand/Rest เฉพาะการ์ดที่ยืนอยู่บนสนามจริงเท่านั้น (ไม่โผล่บนการ์ดในมือหรือหน้าจัดเด็ค)
+  const isOnBoard = !!(ownerContestant && Array.isArray(ownerContestant.board) && ownerContestant.board.includes(card));
+  if (card.type === 'Monster' && isOnBoard) {
+    const st = card.state || 'Stand';
+    chips.push(`<span class="um-meta-chip is-state${st === 'Rest' ? ' is-rest' : ''}">${st}</span>`);
+  }
+
+  const rawDesc = typeof getCardDescription === 'function' ? getCardDescription(card) : (card.desc || '');
+  const descHtml = ct
+    ? ct.formatAbilityHTML(rawDesc)
+    : `<div class="um-ab-line"><span class="um-ab-txt">${esc(rawDesc || 'ไม่มีความสามารถพิเศษ')}</span></div>`;
 
   tooltip.innerHTML = `
     <div class="tooltip-header">
-      <span class="tooltip-name">${card.name}</span>
-      <span class="tooltip-type">${card.tribe ? `${card.type} • ${card.tribe}` : card.type}</span>
+      <span class="tooltip-name">${esc(card.name)}</span>
     </div>
-    ${statsHtml}
-    <div class="tooltip-desc">${card.desc || 'ไม่มีความสามารถพิเศษ'}</div>
+    <div class="um-meta-chips tooltip-chips">${chips.join('')}</div>
+    <div class="um-ability-body tooltip-desc">${descHtml}</div>
   `;
 
   tooltip.style.display = 'block';
@@ -16231,13 +16345,16 @@ function createCardElement(card, ownerContestant = null) {
 
   const headerTypeText = card.tribe ? `${card.type} (${card.tribe}) ${statusTag}` : `${card.type} ${statusTag}`;
 
+  const basePower = typeof card.power === 'number' ? card.power : effectivePower;
+  const powerDiffCls = effectivePower > basePower ? ' is-buffed' : (effectivePower < basePower ? ' is-debuffed' : '');
+
   div.innerHTML = `
     <div class="card-art">
       <img src="${card.image}" alt="${card.name}">
     </div>
     <div class="card-name">${card.name} ${statusTag}</div>
     ${card.type === 'Monster'
-      ? `<div class="card-power">⚔️ ${effectivePower}</div>`
+      ? `<div class="card-power${powerDiffCls}"><span class="atk-ico" aria-hidden="true">⚔</span><span class="atk-val">${effectivePower}</span></div>`
       : ''
     }
   `;
@@ -16270,6 +16387,27 @@ function renderBoardSlots(containerId, contestant, isPlayerBoard) {
       const cardEl = createCardElement(monster, contestant);
       if (isPlayerBoard && gameState.selectedAttackerSlot === idx) {
         cardEl.classList.add('selected-attacker');
+      }
+      if (isPlayerBoard && gameState.activeTurn === 'player' && !gameState.gameOver && !pendingType) {
+        if (gameState.phase === 'Battle Phase' && typeof canContestantAttack === 'function' && canContestantAttack(contestant, monster).allowed) {
+          cardEl.classList.add('is-ready-attack');
+        } else if (
+          gameState.phase === 'Main Phase' &&
+          Array.isArray(monster.effects) &&
+          typeof EffectEngine !== 'undefined' &&
+          monster.effects.some(e =>
+            e.trigger === 'ACTIVATE_MAIN' &&
+            (!monster.usedSkills || !monster.usedSkills[e.id]) &&
+            EffectEngine.canActivateEffect(e, { caster: contestant, opponent: gameState.ai, sourceCard: monster, sourceSlot: idx, isAI: false }).ok
+          )
+        ) {
+          cardEl.classList.add('has-active-skill');
+          const skillDot = document.createElement('span');
+          skillDot.className = 'skill-ready-dot';
+          skillDot.setAttribute('aria-hidden', 'true');
+          skillDot.textContent = '⚡';
+          cardEl.appendChild(skillDot);
+        }
       }
       slotEl.appendChild(cardEl);
       // การ์ดใบใหม่ในช่องนี้ (ลงด้วยวิธีไหนก็ตาม) → เอฟเฟคโฮโลแตกตามระดับ (และคัตอินฟิวชั่นสำหรับตัวฟิวชั่น)
@@ -16344,17 +16482,38 @@ function renderGame() {
   document.getElementById('ai-deck-count').textContent = ai.deck.length;
   document.getElementById('ai-grave-count').textContent = ai.graveyard.length;
   document.getElementById('ai-hand-count').textContent = ai.hand.length;
+  const aiHandVisual = document.getElementById('ai-hand-visual');
+  if (aiHandVisual && aiHandVisual.dataset.count !== String(ai.hand.length)) {
+    aiHandVisual.dataset.count = String(ai.hand.length);
+    const visCount = Math.min(ai.hand.length, 10);
+    aiHandVisual.innerHTML = '';
+    for (let i = 0; i < visCount; i++) {
+      const d = i - (visCount - 1) / 2;
+      const backEl = document.createElement('span');
+      backEl.className = 'ai-hand-card';
+      backEl.style.setProperty('--ai-rot', `${(d * -3.2).toFixed(1)}deg`);
+      backEl.style.setProperty('--ai-y', `${(Math.abs(d) * -1.1).toFixed(1)}px`);
+      aiHandVisual.appendChild(backEl);
+    }
+  }
   const aiDarkCountEl = document.getElementById('ai-dark-count');
   if (aiDarkCountEl) aiDarkCountEl.textContent = ai.darkDimension.length;
+
+  const renderHpPips = (hp, maxHp = 6) => {
+    let html = '<span class="hp-pips" aria-hidden="true">';
+    for (let i = 0; i < maxHp; i++) html += `<i${i >= hp ? ' class="is-lost"' : ''}></i>`;
+    return html + '</span>';
+  };
 
   // แสดงตัวการ์ดลีดเดอร์ของ AI เต็มใบ พร้อมหลอดเลือด ❤️ มุมซ้ายบน
   const aiLeaderBox = document.getElementById('ai-leader-box');
   if (aiLeaderBox) {
     aiLeaderBox.innerHTML = '';
     const aiLeaderCard = createCardElement(ai.leader, ai);
+    const aiMaxHp = ai.leader.maxHp || 6;
     const aiHpBadge = document.createElement('div');
-    aiHpBadge.className = 'leader-hp-badge';
-    aiHpBadge.innerHTML = `❤️ <span id="ai-leader-hp">${ai.leader.hp}</span>/6`;
+    aiHpBadge.className = 'leader-hp-badge' + (ai.leader.hp <= 2 ? ' is-low-hp' : '');
+    aiHpBadge.innerHTML = `❤️ <span id="ai-leader-hp">${ai.leader.hp}</span>/${aiMaxHp}${renderHpPips(ai.leader.hp, aiMaxHp)}`;
     aiLeaderBox.appendChild(aiHpBadge);
     aiLeaderBox.appendChild(aiLeaderCard);
 
@@ -16423,9 +16582,10 @@ function renderGame() {
         playerLeaderCard.style.boxShadow = '0 0 16px rgba(250, 204, 21, 0.9)';
       }
     }
+    const playerMaxHp = player.leader.maxHp || 6;
     const playerHpBadge = document.createElement('div');
-    playerHpBadge.className = 'leader-hp-badge';
-    playerHpBadge.innerHTML = `❤️ <span id="player-leader-hp">${player.leader.hp}</span>/6`;
+    playerHpBadge.className = 'leader-hp-badge' + (player.leader.hp <= 2 ? ' is-low-hp' : '');
+    playerHpBadge.innerHTML = `❤️ <span id="player-leader-hp">${player.leader.hp}</span>/${playerMaxHp}${renderHpPips(player.leader.hp, playerMaxHp)}`;
     playerLeaderBox.appendChild(playerHpBadge);
     playerLeaderBox.appendChild(playerLeaderCard);
 
@@ -16484,6 +16644,9 @@ function renderGame() {
     }
     passBtn.style.background = '';
     passBtn.dataset.state = state;
+    const battleExhausted = myTurn && !gameState.gameOver && !gameState.pendingAction && gameState.phase === 'Battle Phase' &&
+      typeof canContestantAttack === 'function' && !player.board.some(m => m && canContestantAttack(player, m).allowed);
+    passBtn.classList.toggle('is-turn-done', battleExhausted);
     hudHtml(passBtn, `<span class="pb-ico">${hudIcon(icon)}</span><span class="pb-label">${label}</span><span class="pb-shine" aria-hidden="true"></span>`);
   }
 
@@ -16498,8 +16661,18 @@ function renderGame() {
   const shuffleBtn = document.getElementById('btn-shuffle-hand');
   if (shuffleBtn) shuffleBtn.disabled = gameState.activeTurn !== 'player' || !canShuffleHandNow();
 
+  const handLen = player.hand.length;
+  handContainer.dataset.handTight = handLen >= 9 ? '3' : handLen >= 7 ? '2' : handLen >= 5 ? '1' : '0';
+  const fanStepDeg = Math.min(2.8, 14 / Math.max(handLen, 1));
+  const fanArcY = handLen > 6 ? 1.1 : 1.9;
+  const showPlayableCues = myTurn && !gameState.gameOver && !pendingType;
+
   player.hand.forEach((card, idx) => {
     const cardEl = createCardElement(card, player);
+    const fanDelta = idx - (handLen - 1) / 2;
+    cardEl.style.setProperty('--fan-rot', `${(fanDelta * fanStepDeg).toFixed(2)}deg`);
+    cardEl.style.setProperty('--fan-y', `${(fanDelta * fanDelta * fanArcY).toFixed(1)}px`);
+
     if (gameState.selectedHandIndex === idx) {
       cardEl.classList.add('selected-hand');
     }
@@ -16510,17 +16683,32 @@ function renderGame() {
     ) {
       cardEl.classList.add('selected-mulligan');
     }
-    if (card.id === 'DM07' && player.unitsDestroyedThisTurn >= 2) {
+    const isDM07Ready = card.id === 'DM07' && player.unitsDestroyedThisTurn >= 2;
+    const isMD08Ready = card.id === 'MD08' && player.attacksThisTurn >= 2 && player.attacksThisTurn <= 3 && player.board.some(m => m !== null);
+    const isHybridReady = Array.isArray(card.hybridMaterials) && canSummonHybridCard(player, card);
+    if (isDM07Ready) {
       cardEl.style.outline = '3px solid #f59e0b';
       cardEl.style.boxShadow = '0 0 16px rgba(245, 158, 11, 0.9)';
     }
-    if (card.id === 'MD08' && player.attacksThisTurn >= 2 && player.attacksThisTurn <= 3 && player.board.some(m => m !== null)) {
+    if (isMD08Ready) {
       cardEl.style.outline = '3px solid #a855f7';
       cardEl.style.boxShadow = '0 0 16px rgba(168, 85, 247, 0.9)';
     }
-    if (Array.isArray(card.hybridMaterials) && canSummonHybridCard(player, card)) {
+    if (isHybridReady) {
       cardEl.style.outline = '3px solid #10b981';
       cardEl.style.boxShadow = '0 0 16px rgba(16, 185, 129, 0.9)';
+    }
+    if (showPlayableCues) {
+      let isPlayable = false;
+      if (gameState.phase === 'Main Phase') {
+        const canNormalMonster = card.type === 'Monster' && !card.cannotNormalSummon && !card.futureBaseId && card.id !== 'M04' && card.id !== 'MD09';
+        const canCastSpell = (card.type === 'NormalSpell' || card.type === 'LandSpell') && player.spellQuota.normalUsed < 1;
+        isPlayable = canNormalMonster || canCastSpell || isDM07Ready || isHybridReady;
+      } else if (gameState.phase === 'Battle Phase') {
+        isPlayable = isMD08Ready;
+      }
+      cardEl.classList.toggle('is-playable', isPlayable);
+      cardEl.classList.toggle('is-dimmed', !isPlayable);
     }
     cardEl.addEventListener('click', () => handleHandCardClick(idx));
     handContainer.appendChild(cardEl);
@@ -18508,12 +18696,29 @@ const CL_LEAD_EMOJI = /^\s*(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pic
 
 function formatLogMessageHtml(msg) {
   if (!msg) return '';
+  const ct = window.BOFCardText;
   let clean = String(msg).replace(CL_LEAD_EMOJI, '');
+  if (ct) clean = ct.esc(clean);
   // Safe replacement avoiding nested attribute collision
   clean = clean.replace(/\[([^\]]+)\]/g, '\u0001$1\u0002');
-  clean = clean.replace(/"([^"]+)"/g, '\u0003$1\u0004');
-  clean = clean.replace(/\u0001([^\u0002]+)\u0002/g, '<b class="cl-card-hl">[$1]</b>');
-  clean = clean.replace(/\u0003([^\u0004]+)\u0004/g, '<b class="cl-card-hl">"$1"</b>');
+  clean = clean.replace(/(?:&quot;|")([^"&]+)(?:&quot;|")/g, '\u0003$1\u0004');
+  clean = clean.replace(/\u0001([^\u0002]+)\u0002/g, (_, inner) => {
+    if (ct) {
+      const km = inner.trim().match(/^(AI\s+)?(ออโต้[^-]*|ต่อเนื่อง[^-]*|สั่งใช้(?:งาน)?[^-]*|คำสั่งเสีย|เมื่อถูกทำลาย|เวทมนตร์(?:รีแอค(?:ชั่น)?)?|เวทรีแอค(?:ชั่น)?|รีแอคชั่น|แลนด์สเปล)(?:\s*-\s*(.+))?$/);
+      if (km) {
+        const aiTag = km[1] ? `<b class="cl-card-hl">${km[1].trim()}</b> ` : '';
+        const kwHtml = ct.renderKeywordBadge(km[2].trim());
+        const tail = km[3] ? `<b class="cl-card-hl">${km[3].trim()}</b>` : '';
+        return `${aiTag}${kwHtml}${tail}`;
+      }
+    }
+    return `<b class="cl-card-hl">[${inner.trim()}]</b>`;
+  });
+  if (ct) {
+    clean = clean.replace(/(:\s*)(ออโต้(?:\s*\/\s*\d+\s*เทิร์น)?|ต่อเนื่อง|สั่งใช้(?:งาน)?(?:\s*(?:จากบนมือ|จากนรก|ในนรก))?|คำสั่งเสีย|เมื่อถูกทำลาย|เวทมนตร์รีแอค(?:ชั่น)?|รีแอคชั่น|แลนด์สเปล)\s*[:：]/g,
+      (_, sep, kw) => `${sep}${ct.renderKeywordBadge(kw.trim())}`);
+  }
+  clean = clean.replace(/\u0003([^\u0004]+)\u0004/g, '<b class="cl-card-hl">“$1”</b>');
   return clean;
 }
 
@@ -18575,7 +18780,7 @@ function renderCombatLogSpotlight(spotEl, pop = false) {
         </div>
         <strong class="cl-spot-name">${c.name}</strong>
         <div class="cl-spot-stat">${statText}</div>
-        <p class="cl-spot-skill" title="${desc}">${desc}</p>
+        <div class="cl-spot-skill um-ability-body">${window.BOFCardText ? window.BOFCardText.formatAbilityHTML(desc) : desc}</div>
       </div>
     </div>
   `;
@@ -18729,18 +18934,24 @@ function initCombatLogAndAudioControls() {
 
   // Sound toggle button in game board
   const btnSound = document.getElementById('btn-toggle-sound');
+  const syncBoardSoundBtn = () => {
+    if (!btnSound || !window.BOF_AUDIO) return;
+    const on = typeof window.BOF_AUDIO.isAnyAudioEnabled === 'function'
+      ? window.BOF_AUDIO.isAnyAudioEnabled()
+      : window.BOF_AUDIO.isSoundEnabled();
+    btnSound.innerHTML = window.BOFIcon ? hudIcon(on ? 'sound' : 'mute') : (on ? '🔊' : '🔇');
+    btnSound.title = on ? 'เสียง: เปิด (คลิกเพื่อปิดทั้งหมด)' : 'เสียง: ปิด (คลิกเพื่อเปิด)';
+    btnSound.setAttribute('aria-label', btnSound.title);
+    btnSound.style.background = '';
+    btnSound.classList.toggle('is-muted', !on);
+  };
   if (btnSound && window.BOF_AUDIO) {
-    const syncBoardSoundBtn = () => {
-      const on = window.BOF_AUDIO.isSoundEnabled();
-      btnSound.innerHTML = window.BOFIcon ? hudIcon(on ? 'sound' : 'mute') : (on ? '🔊' : '🔇');
-      btnSound.title = on ? 'เสียง: เปิด (คลิกเพื่อปิด)' : 'เสียง: ปิด (คลิกเพื่อเปิด)';
-      btnSound.setAttribute('aria-label', btnSound.title);
-      btnSound.style.background = '';
-      btnSound.classList.toggle('is-muted', !on);
-    };
     btnSound.onclick = () => {
       window.BOF_AUDIO.toggleSound();
       syncBoardSoundBtn();
+      const sw = document.getElementById('lb-setting-sound');
+      if (sw) { sw.checked = window.BOF_AUDIO.isSoundEnabled(); }
+      syncVolumeRow();
     };
     syncBoardSoundBtn();
   }
@@ -18761,10 +18972,7 @@ function initCombatLogAndAudioControls() {
     soundSwitch.onchange = () => {
       window.BOF_AUDIO.setSoundEnabled(soundSwitch.checked);
       syncVolumeRow();
-      if (btnSound) {
-        btnSound.textContent = soundSwitch.checked ? '🔊' : '🔇';
-        btnSound.style.background = soundSwitch.checked ? '#334155' : '#7f1d1d';
-      }
+      syncBoardSoundBtn();
     };
   }
   if (volumeSlider && window.BOF_AUDIO) {
@@ -18773,6 +18981,10 @@ function initCombatLogAndAudioControls() {
       window.BOF_AUDIO.setVolume(volumeSlider.value);
       syncVolumeRow();
     };
+  }
+  const bgmSwitch = document.getElementById('lb-setting-bgm');
+  if (bgmSwitch && window.BOF_AUDIO) {
+    bgmSwitch.addEventListener('change', () => syncBoardSoundBtn());
   }
   syncVolumeRow();
 }
@@ -18796,6 +19008,9 @@ function updateCardDetailPanel(card) {
   } else {
     powerText = card.type || '';
   }
+  const descHtml = window.BOFCardText
+    ? `<div class="um-ability-body" style="margin-top:5px;max-height:110px;overflow-y:auto;">${window.BOFCardText.formatAbilityHTML(desc || 'ไม่มีความสามารถ')}</div>`
+    : `<div style="font-size:10px;color:#e2e8f0;margin-top:4px;line-height:1.35;max-height:92px;overflow-y:auto;white-space:pre-line;">${desc || 'ไม่มีความสามารถ'}</div>`;
   const html = `
     <div style="display:flex;gap:6px;align-items:flex-start;">
       <img src="${card.image || ''}" style="width:38px;aspect-ratio:750/1050;border-radius:4px;border:1px solid #64748b;object-fit:cover;" alt="">
@@ -18804,7 +19019,7 @@ function updateCardDetailPanel(card) {
         <div style="font-size:10px;color:#94a3b8;">${card.tribe ? `[${card.tribe}]` : ''} ${powerText}</div>
       </div>
     </div>
-    <div style="font-size:10px;color:#e2e8f0;margin-top:4px;line-height:1.35;max-height:92px;overflow-y:auto;white-space:pre-line;">${desc || 'ไม่มีความสามารถ'}</div>
+    ${descHtml}
   `;
   const pBox = document.getElementById('player-detail-content');
   if (pBox) pBox.innerHTML = html;

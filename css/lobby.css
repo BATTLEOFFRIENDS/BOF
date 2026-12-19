@@ -180,6 +180,12 @@
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .22), transparent); transform: skewX(-18deg); }
 .lb-mode-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 0 3px rgba(243, 201, 105, .8); }
 .lb-dialog-close { margin-top: 14px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: 500 16px var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.lb-dialog-dark .lb-dialog-close {
+  padding: 0 22px; min-height: 40px; border-radius: 10px; text-decoration: none;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(160, 175, 255, .24); color: #cbd5e1;
+  font: 600 14px var(--font-display); transition: background-color .18s, border-color .18s, color .18s;
+}
+.lb-dialog-dark .lb-dialog-close:hover { background: rgba(255, 255, 255, .14); border-color: rgba(243, 201, 105, .55); color: #fff; }
 /* สวิตช์ตั้งค่า: checkbox จริงซ่อนด้วยการขยายเต็มแถว (ยังโฟกัส/กดได้) + ราง/ปุ่มเลื่อนวาดเอง */
 .lb-switch { position: relative; margin-top: 18px; min-height: 56px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 12px; background: #e2d5b6; font-size: 16px; cursor: pointer; }
 .lb-switch-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -539,6 +545,21 @@
 }
 
 @media (min-width: 768px) and (max-width: 1120px) {
+  #lobby-screen { --leader-h: min(46vh, 30vw); }
+  #lobby-screen .lb-side { left: 14px; top: 12px; width: 226px; gap: 8px; }
+  #lobby-screen .lb-plate #lb-auth-bar { padding: 10px 10px 8px; gap: 8px; }
+  #lobby-screen .lb-plate .lb-auth-avatar { width: 44px; height: 44px; }
+  #lobby-screen .lb-plate .lb-auth-name { font-size: 13.5px; max-width: 140px; }
+  #lobby-screen .lb-plate #lb-coin-pill { height: 38px; font-size: 14px; padding: 0 10px; }
+  #lobby-screen .lb-side .lb-menu-item { height: 42px; padding: 0 8px; font-size: 12.5px; gap: 6px; }
+  #lobby-screen .lb-leader-wrap { left: 54%; top: 42%; }
+  #lobby-screen .lb-info { left: calc(54% + var(--leader-h) * .357 + 16px); top: 24%; width: min(300px, calc(46vw - var(--leader-h) * .357 - 26px)); }
+  #lobby-screen .lb-deck-name { font-size: clamp(24px, 3vw, 34px); }
+  #lobby-screen .lb-deck-style { font-size: 13px; }
+  #lobby-screen #lb-decks { left: 250px; bottom: 16px; transform: none; }
+  #lobby-screen .lb-deck-picker-btn { min-width: 220px; max-width: calc(100vw - 456px); }
+  #lobby-screen .lb-play { right: 16px; bottom: 16px; padding: 12px 24px; }
+  #lobby-screen .lb-play-label { font-size: 21px; }
   #lb-deck-picker-dialog { width: min(880px, calc(100vw - 24px)); }
   .lb-deck-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -629,6 +650,7 @@ dialog.bof-dialog-polyfilled[open] {
 .st-vol output { width: 40px; text-align: right; font: 600 13px var(--font-display); color: var(--lb-ink-soft); }
 .st-vol.is-off { opacity: .4; }
 .st-vol.is-off input { cursor: not-allowed; }
+.st-divider { height: 1px; margin: 2px 14px; background: rgba(160, 175, 255, .14); }
 .st-arena { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; }
 .st-arena-prev {
   aspect-ratio: 16 / 10; border-radius: 10px; border: 1px solid rgba(160, 175, 255, .32); overflow: hidden;

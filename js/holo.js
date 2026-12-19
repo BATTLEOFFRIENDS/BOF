@@ -208,7 +208,14 @@
     ov.querySelector('#holo-i-type').textContent = TYPE_TH[card.type] || card.type;
     ov.querySelector('#holo-i-name').textContent = card.name;
     ov.querySelector('#holo-i-stats').textContent = statsTextFor(card, owner);
-    ov.querySelector('#holo-i-desc').textContent = typeof getCardDescription === 'function' ? getCardDescription(card) : (card.desc || '');
+    const descText = typeof getCardDescription === 'function' ? getCardDescription(card) : (card.desc || '');
+    const descEl = ov.querySelector('#holo-i-desc');
+    if (window.BOFCardText) {
+      descEl.classList.add('um-ability-body');
+      descEl.innerHTML = window.BOFCardText.formatAbilityHTML(descText);
+    } else {
+      descEl.textContent = descText;
+    }
 
     ov.hidden = false; document.body.classList.add('holo-inspecting');
     if (origin) origin.classList.remove('holo-live');

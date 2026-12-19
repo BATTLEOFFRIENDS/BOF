@@ -92,9 +92,12 @@ html.is-mobile #bof-game-arena {
   user-select: none; -webkit-user-select: none;
 }
 
-/* หัวฝั่งคู่แข่ง */
-html.is-mobile #bof-game-arena .side-header-bar { font-size: var(--m-fs-sm); line-height: 1.3; }
-html.is-mobile #bof-game-arena .hand-counter-pill { font-size: 12px; padding: 2px 10px; }
+/* หัวฝั่งคู่แข่ง + หลังมือคู่แข่งแบบย่อ */
+html.is-mobile #bof-game-arena .side-header-bar { font-size: var(--m-fs-sm); line-height: 1.3; min-height: 24px; gap: 6px; }
+html.is-mobile #bof-game-arena .side-header-bar > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44%; }
+html.is-mobile #bof-game-arena .hand-counter-pill { font-size: 11px; padding: 2px 8px; white-space: nowrap; flex: none; }
+html.is-mobile #bof-game-arena .ai-hand-fan { height: 20px; margin-top: 0; overflow: hidden; }
+html.is-mobile #bof-game-arena .ai-hand-card { width: 13px; height: 19px; margin-inline: -3px; border-radius: 2.5px; box-shadow: 0 2px 5px rgba(0, 0, 0, .6); }
 
 /* ฝั่งคู่แข่งสูงเท่าที่ใช้จริง ฝั่งเรารับพื้นที่ที่เหลือ */
 html.is-mobile #bof-game-arena .ai-mat-half { flex: 0 0 auto; }
@@ -116,11 +119,18 @@ html.is-mobile #bof-game-arena .leader-card-slot {
 html.is-mobile #bof-game-arena .slot { color: rgba(226, 232, 240, .28); font-size: 11px !important; }
 /* การ์ดบนสนามเล็ก: ซ่อนชื่อ (ดูรูป + แตะค้างดูรายละเอียด) ให้ค่าพลังเด่นแทน */
 html.is-mobile #bof-game-arena .slot .card .card-name { display: none !important; }
-html.is-mobile #bof-game-arena .leader-card-slot .card .card-name { font-size: 9px !important; }
+html.is-mobile #bof-game-arena .leader-card-slot .card .card-name { font-size: 9px !important; padding: 8px 4px 3px !important; }
 html.is-mobile #bof-game-arena .slot .card .card-power {
-  font-size: 12px !important; font-weight: 800; padding: 2px 4px !important;
+  font-size: 11px !important; font-weight: 900; min-width: 28px; padding: 1.5px 5px !important;
+  right: 2px; bottom: 2px;
 }
-html.is-mobile #bof-game-arena .leader-hp-badge { font-size: 12px; padding: 2px 7px; }
+html.is-mobile #bof-game-arena .slot .card.Rest {
+  transform: rotate(90deg) scale(0.72) !important;
+  opacity: 0.84;
+}
+html.is-mobile #bof-game-arena .card .skill-ready-dot { width: 16px; height: 16px; font-size: 9.5px; top: 3px; right: 3px; }
+html.is-mobile #bof-game-arena .leader-hp-badge { font-size: 10.5px; padding: 2px 5px 3px; border-radius: 8px; }
+html.is-mobile #bof-game-arena .leader-hp-badge .hp-pips i { width: 4.5px; height: 3px; }
 
 /* เป้าหมายที่กดได้: กรอบเรืองแสงเต้นช้า ๆ */
 html.is-mobile #bof-game-arena .slot.valid-target,
@@ -139,39 +149,57 @@ html.is-mobile #bof-game-arena .hand-row {
   padding: 10px 8px 4px !important; gap: 8px !important;
   scroll-snap-type: x proximity; scroll-padding-inline: 8px;
 }
-html.is-mobile #bof-game-arena .hand-row .card { width: var(--hand-w) !important; height: var(--hand-h) !important; scroll-snap-align: start; }
-html.is-mobile #bof-game-arena .hand-row .card .card-name { font-size: 10px !important; }
-html.is-mobile #bof-game-arena .hand-row .card .card-power { font-size: 11px !important; font-weight: 800; }
+html.is-mobile #bof-game-arena .hand-row .card { width: var(--hand-w) !important; height: var(--hand-h) !important; scroll-snap-align: start; --fan-rot: 0deg !important; --fan-y: 0px !important; }
+html.is-mobile #bof-game-arena .hand-row .card .card-name { font-size: 9.5px !important; padding: 8px 4px 3px !important; }
+html.is-mobile #bof-game-arena .hand-row .card.Monster .card-name { padding-right: 32px !important; }
+html.is-mobile #bof-game-arena .hand-row .card .card-power { font-size: 10.5px !important; font-weight: 900; min-width: 26px; padding: 1.5px 5px !important; right: 2px; bottom: 2px; }
 html.is-mobile #player-hand .card.selected-hand { --lift: -12px; box-shadow: 0 0 0 2px var(--m-gold), 0 10px 22px rgba(242, 201, 107, .45); }
 
 /* ---------- แถบควบคุม: ล่างสุด ระยะนิ้วโป้ง ---------- */
 html.is-mobile #bof-game-arena .mat-divider-zone { order: 3; }
-html.is-mobile #bof-game-arena .center-bar { padding: 8px !important; gap: 8px !important; border-radius: var(--m-radius) !important; background: rgba(15, 18, 32, .94); }
-html.is-mobile #bof-game-arena .turn-phase-group { gap: 8px; flex: 1 1 auto; min-width: 0; }
-html.is-mobile #bof-game-arena .quota-badges { flex: 0 0 auto; gap: 6px; flex-wrap: nowrap; }
-html.is-mobile #bof-game-arena #turn-indicator { font-size: var(--m-fs-sm); }
-html.is-mobile #bof-game-arena .phase-pill { font-size: 12px; padding: 2px 10px; }
-html.is-mobile #bof-game-arena .quota-badges span { font-size: 12px; padding: 2px 8px; }
-html.is-mobile #bof-game-arena .control-btn-group { gap: 8px; }
+html.is-mobile #bof-game-arena .mat-divider-line { display: none; }
+html.is-mobile #bof-game-arena .center-bar { padding: 7px 8px !important; gap: 6px !important; border-radius: var(--m-radius) !important; background: rgba(15, 18, 32, .94); }
+html.is-mobile #bof-game-arena .center-bar-top { gap: 6px !important; padding-bottom: 5px !important; flex-wrap: nowrap !important; }
+html.is-mobile #bof-game-arena .turn-phase-group { gap: 6px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+html.is-mobile #bof-game-arena .quota-badges { flex: 0 0 auto; gap: 5px; flex-wrap: nowrap; }
+html.is-mobile #bof-game-arena .quota-badges .q-label { display: none !important; }
+html.is-mobile #bof-game-arena #turn-indicator { font-size: 12px !important; white-space: nowrap !important; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+html.is-mobile #bof-game-arena #phase-indicator { font-size: 11px !important; padding: 2px 7px !important; white-space: nowrap !important; flex: none; }
+html.is-mobile #bof-game-arena .quota-badges span { font-size: 11.5px !important; padding: 2px 7px !important; white-space: nowrap; }
+html.is-mobile #bof-game-arena .control-btn-group { gap: 6px !important; flex-wrap: nowrap !important; }
 html.is-mobile #bof-game-arena .control-btn-group .btn { height: var(--m-tap) !important; min-height: var(--m-tap); border-radius: 12px; }
 html.is-mobile #bof-game-arena #btn-toggle-sound { flex: 0 0 var(--m-tap) !important; width: var(--m-tap) !important; font-size: 18px !important; }
 
-html.is-mobile .live-battle-ticker {
-  padding: 5px 10px !important;
+/* มือถือ: ย่อแถบประวัติเป็นปุ่มขนาดกะทัดรัด เพื่อไม่ให้ชนปุ่มเฟสถัดไป */
+html.is-mobile #bof-game-arena .live-battle-ticker {
+  flex: 0 0 auto !important;
+  min-width: var(--m-tap) !important;
+  max-width: 68px !important;
+  padding: 0 8px !important;
   margin: 0 !important;
-  gap: 6px !important;
-  border-radius: 8px !important;
+  gap: 0 !important;
+  justify-content: center !important;
+  border-radius: 12px !important;
   height: var(--m-tap) !important;
 }
-html.is-mobile .ticker-badge {
-  font-size: 10px !important;
-  padding: 2px 6px !important;
+html.is-mobile #bof-game-arena .ticker-badge,
+html.is-mobile #bof-game-arena .ticker-content {
+  display: none !important;
 }
-html.is-mobile .ticker-content {
-  font-size: 11.5px !important;
+html.is-mobile #bof-game-arena .ticker-history-hint {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+  font-size: 0 !important;
+  gap: 3px !important;
 }
-html.is-mobile .ticker-history-hint {
-  font-size: 10.5px !important;
+html.is-mobile #bof-game-arena .ticker-history-hint::before {
+  content: '📜';
+  font-size: 14px;
+}
+html.is-mobile #bof-game-arena #ticker-counter {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #ffe39a;
 }
 html.is-mobile #fx-card-cutin-banner {
   top: 30% !important;
@@ -191,11 +219,11 @@ html.is-mobile .cutin-info-sub {
   font-size: 11.5px !important;
 }
 
-/* ปุ่มเฟส = ปุ่มหลัก */
+/* ปุ่มเฟส = ปุ่มหลัก (ทับ min-width ของ PC ใน hud.css ด้วย !important) */
 html.is-mobile #bof-game-arena #btn-pass-turn-inline {
-  flex: 1 1 0 !important; min-width: 0;
-  font-size: var(--m-fs-md) !important; font-weight: 800;
-  white-space: normal; line-height: 1.15; text-overflow: clip;
+  flex: 1 1 0 !important; min-width: 0 !important; padding: 0 8px !important;
+  font-size: 12.5px !important; font-weight: 800;
+  white-space: nowrap; line-height: 1.15; text-overflow: ellipsis;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
 html.is-mobile #bof-game-arena #btn-pass-turn-inline:disabled { opacity: .55; box-shadow: none; }
@@ -223,16 +251,21 @@ html.is-mobile #custom-choice-modal:not(.um-end) .modal-box {
 }
 /* ที่จับด้านบน บอกว่าเป็นแผ่นเลื่อน */
 html.is-mobile #custom-choice-modal:not(.um-end) .modal-box::before {
-  content: ''; display: block; width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 4px; background: rgba(255, 255, 255, .22);
+  content: ''; position: static; display: block; width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 4px; background: rgba(255, 255, 255, .22);
 }
 @keyframes m-sheet-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 html.is-mobile #custom-choice-modal:not(.um-end) .um-choice-icon { width: 48px !important; height: 48px !important; font-size: 24px !important; margin: 0 auto 6px !important; }
 html.is-mobile #custom-choice-modal:not(.um-end) #choice-modal-title { font-size: 17px !important; line-height: 1.3; margin: 0; }
 html.is-mobile #custom-choice-modal:not(.um-end) #choice-modal-desc { font-size: var(--m-fs-sm) !important; line-height: 1.45; margin: 6px 0 12px !important; }
 /* ยืนยันการ์ด: รูปซ้าย ความสามารถขวา */
-html.is-mobile #custom-choice-modal .um-card-row { flex-direction: row !important; align-items: flex-start !important; gap: 12px; margin: 0 0 14px; }
-html.is-mobile #custom-choice-modal .um-card-row img { width: 96px !important; height: auto !important; flex: 0 0 96px; border-radius: 8px; }
-html.is-mobile #custom-choice-modal .um-ability { padding: 10px 12px; font-size: var(--m-fs-sm); line-height: 1.5; }
+html.is-mobile #custom-choice-modal.um-card-confirm .modal-box::before { width: 40px; height: 4px; position: static; margin: 0 auto 8px; background: rgba(255, 255, 255, .22); }
+html.is-mobile #custom-choice-modal.um-card-confirm #choice-modal-title { font-size: 20px !important; padding-top: 0 !important; }
+html.is-mobile #custom-choice-modal.um-card-confirm .um-card-kicker { margin-top: 4px; font-size: 11px; }
+html.is-mobile #custom-choice-modal .um-card-row { flex-direction: row !important; align-items: flex-start !important; gap: 10px; margin: 0 0 14px; }
+html.is-mobile #custom-choice-modal .um-card-art-wrap { width: 94px !important; flex: 0 0 94px; }
+html.is-mobile #custom-choice-modal .um-card-row img { width: 100% !important; height: auto !important; border-radius: 8px; }
+html.is-mobile #custom-choice-modal .um-ability { padding: 9px 10px; font-size: 12.5px; line-height: 1.45; gap: 6px; }
+html.is-mobile #custom-choice-modal .um-ab-line { padding: 6px 8px; font-size: 12px; }
 /* ปุ่ม: เต็มกว้าง · ถ้ามี 2 ปุ่ม (ยืนยัน/ยกเลิก) วางข้างกัน ยืนยันอยู่ขวา (นิ้วโป้งขวา) */
 html.is-mobile #custom-choice-modal:not(.um-end) #choice-modal-buttons { gap: 8px !important; }
 html.is-mobile #custom-choice-modal:not(.um-end) #choice-modal-buttons .btn { min-height: 48px; font-size: var(--m-fs-md) !important; border-radius: 14px; }

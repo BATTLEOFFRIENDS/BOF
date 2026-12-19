@@ -289,8 +289,8 @@
 .mat-half[data-mat="doom"].turn-in .doom-clock .sweep { animation: doom-spin .9s cubic-bezier(.2, .7, .3, 1) 1; }
 @keyframes doom-pulse { 0% { transform: translate(-50%, -50%) scale(.85); opacity: .9 } 40% { transform: translate(-50%, -50%) scale(1.12); opacity: .85 } 100% { transform: translate(-50%, -50%) scale(1); opacity: .5 } }
 
-/* ---------- หลังการ์ดประจำเด็ค (กองการ์ด / กองที่กำลังสับ) ---------- */
-#bof-game-arena .mat-half[data-back] :is(.deck-box, .deck-packet, .deck-shuffle-anim) {
+/* ---------- หลังการ์ดประจำเด็ค (กองการ์ด / กองที่กำลังสับ / มือคู่แข่ง) ---------- */
+#bof-game-arena .mat-half[data-back] :is(.deck-box, .deck-packet, .deck-shuffle-anim, .ai-hand-card) {
   background-image: var(--back-emblem), linear-gradient(160deg, color-mix(in srgb, var(--deck-c) 38%, transparent), rgba(5, 8, 20, .35)), url('../images/card-back.png');
   background-size: 46% auto, cover, cover;
   background-position: center 22%, center, center;

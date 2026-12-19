@@ -3,12 +3,42 @@
    ยืนยัน (ใช้การ์ด / ยอมแพ้ / สกิล) · ชนะ · แพ้   ใช้คู่กับ choice-ui.js
    ============================================================================ */
 
-/* ---------- โหมดยืนยัน ---------- */
-#custom-choice-modal.um-choice .modal-box { max-width: 560px !important; padding: 26px 26px 22px !important; overflow: visible !important; }
+/* ---------- โหมดยืนยัน / เลือกสกิลสไตล์ใหม่ (Unified Modern Chrome) ---------- */
+#custom-choice-modal.um-choice { --card-accent: #f3c969; --card-accent-rgb: 243, 201, 105; }
+#custom-choice-modal.um-choice.um-card-spell,
+#custom-choice-modal.um-choice.um-card-arcane { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+#custom-choice-modal.um-choice.um-tone-danger { --card-accent: #f87171; --card-accent-rgb: 248, 113, 113; }
+#custom-choice-modal.um-choice.um-tone-arcane { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+#custom-choice-modal.um-choice.um-tone-auto { --card-accent: #4ade80; --card-accent-rgb: 74, 222, 128; }
+#custom-choice-modal.um-choice.um-tone-act { --card-accent: #38bdf8; --card-accent-rgb: 56, 189, 248; }
+#custom-choice-modal.um-choice.um-tone-death { --card-accent: #ff77aa; --card-accent-rgb: 255, 119, 170; }
+
+#custom-choice-modal.um-choice .modal-box,
+#intercept-modal .modal-box {
+  max-width: 580px !important;
+  max-height: 90dvh !important;
+  padding: 20px 24px 18px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  border-color: rgba(var(--card-accent-rgb, 243, 201, 105), .38) !important;
+  box-shadow: 0 26px 68px rgba(0, 0, 0, .74), 0 0 32px rgba(var(--card-accent-rgb, 243, 201, 105), .14), inset 0 1px 0 rgba(255, 255, 255, .1) !important;
+}
+#custom-choice-modal.um-choice .modal-box::before,
+#intercept-modal .modal-box::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--card-accent, #f3c969), transparent);
+  pointer-events: none;
+}
 .um-choice-icon {
   --ring: 243, 201, 105;
-  width: 84px; height: 84px; margin: -66px auto 10px; border-radius: 50%; position: relative;
-  display: grid; place-items: center; font-size: 42px; line-height: 1;
+  width: 72px; height: 72px; margin: -54px auto 10px; border-radius: 50%; position: relative;
+  display: grid; place-items: center; font-size: 36px; line-height: 1;
   background: radial-gradient(circle at 50% 35%, rgba(var(--ring), .28), rgba(14, 16, 36, .96) 70%);
   border: 2px solid rgba(var(--ring), .85);
   box-shadow: 0 0 0 6px rgba(var(--ring), .12), 0 0 34px rgba(var(--ring), .45), 0 10px 24px rgba(0, 0, 0, .5);
@@ -23,27 +53,304 @@
 .um-choice.um-tone-danger .um-choice-icon { --ring: 248, 113, 113; }
 .um-choice.um-tone-arcane .um-choice-icon { --ring: 167, 139, 250; }
 
-#custom-choice-modal.um-choice #choice-modal-title {
-  background: linear-gradient(100deg, #fff 20%, #f3c969 60%, #fff 95%);
+#custom-choice-modal.um-choice #choice-modal-title,
+#intercept-modal h2 {
+  background: linear-gradient(100deg, #fff 18%, var(--card-accent, #f3c969) 62%, #fff 96%);
   -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent;
-  font-family: var(--font-display); font-size: 24px; line-height: 1.3;
+  font-family: var(--font-display); font-size: 24px; line-height: 1.25; margin: 0;
 }
-#custom-choice-modal.um-choice.um-tone-danger #choice-modal-title { background-image: linear-gradient(100deg, #fff 15%, #fca5a5 60%, #fff 95%); }
-#custom-choice-modal.um-choice #choice-modal-desc { color: #c9cde6 !important; font-size: 15px; }
+#custom-choice-modal.um-choice #choice-modal-desc,
+#intercept-modal #intercept-desc {
+  color: #cfd6f0 !important;
+  font-size: 14px !important;
+  line-height: 1.55;
+  margin: 8px 0 14px !important;
+}
+#intercept-modal { --card-accent: #f87171; --card-accent-rgb: 248, 113, 113; }
 .um-subtitle { display: block; margin-top: 4px; font: 500 13px var(--font-body); color: #9aa1c6; letter-spacing: .02em; }
 
-/* แถวการ์ด: รูปซ้าย ความสามารถขวา */
+/* ---------- หน้าต่างยืนยันการใช้งานการ์ด (Card Confirm Redesign) ---------- */
+#custom-choice-modal.um-card-confirm .modal-box {
+  max-width: 640px !important;
+  padding: 18px 22px 16px !important;
+}
+#custom-choice-modal.um-card-confirm .um-card-row { margin: 2px 0 12px; }
+#custom-choice-modal.um-card-confirm .um-ability-body {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 175, 255, .32) transparent;
+}
+#custom-choice-modal.um-card-confirm:has(.um-target-card-bar) .um-ability-body {
+  max-height: 162px;
+}
+#custom-choice-modal.um-card-confirm .um-target-card-bar {
+  margin: 0 0 12px;
+  padding: 8px 11px;
+}
+.um-kicker-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 7px;
+}
+.um-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font: 700 12px/1.25 var(--font-display);
+  letter-spacing: .04em;
+  color: var(--card-accent, #f3c969);
+  background: rgba(var(--card-accent-rgb, 243, 201, 105), .14);
+  border: 1px solid rgba(var(--card-accent-rgb, 243, 201, 105), .42);
+}
+.um-card-kicker.is-auto { background: rgba(34, 197, 94, .2); color: #86efac; border-color: rgba(34, 197, 94, .52); }
+.um-card-kicker.is-cont { background: rgba(239, 68, 68, .22); color: #fca5a5; border-color: rgba(239, 68, 68, .55); }
+.um-card-kicker.is-act { background: rgba(56, 189, 248, .2); color: #7dd3fc; border-color: rgba(56, 189, 248, .52); }
+.um-card-kicker.is-death { background: rgba(244, 63, 130, .24); color: #ff94bd; border-color: rgba(244, 63, 130, .58); }
+.um-card-kicker.is-spell { background: rgba(168, 85, 247, .22); color: #d8b4fe; border-color: rgba(168, 85, 247, .54); }
+.um-card-sub {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  font: 600 11.5px/1.25 var(--font-display);
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(160, 175, 255, .24);
+}
+#custom-choice-modal.um-card-confirm #choice-modal-title {
+  font-size: 26px;
+  line-height: 1.2;
+}
+#custom-choice-modal.um-card-confirm #choice-modal-desc {
+  margin: 6px 0 14px !important;
+  font-size: 13.5px !important;
+  color: #b8c2e2 !important;
+}
+
+/* แถบโชว์การ์ดเป้าหมาย / การ์ดฝ่ายตรงข้ามที่ถูกขัดขวาง (เช่น สปาร์กซี่คอน / UNBODIED FLESH) */
+.um-target-card-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 10px 12px;
+  margin: -6px 0 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(239, 68, 68, .13), rgba(15, 23, 42, .72));
+  border: 1px solid rgba(248, 113, 113, .38);
+}
+.um-target-card-bar img {
+  width: 50px;
+  aspect-ratio: 750 / 1050;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid rgba(248, 113, 113, .6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+  flex: none;
+}
+.um-target-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.um-target-card-tag {
+  font: 700 10.5px/1 var(--font-display);
+  letter-spacing: .06em;
+  color: #fca5a5;
+  text-transform: uppercase;
+}
+.um-target-card-name {
+  font: 700 14.5px/1.25 var(--font-display);
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.um-target-card-ab {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+.um-target-card-ab .um-ab-line {
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(10, 14, 28, .55);
+}
+
+/* แถวการ์ด: รูปการ์ดซ้าย + ข้อมูล/สกิลไฮไลต์ขวา */
 .um-card-row { display: flex; gap: 16px; align-items: stretch; text-align: left; margin: 4px 0 18px; }
+.um-card-art-wrap {
+  flex: none;
+  width: 130px;
+  align-self: flex-start;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid rgba(var(--card-accent-rgb, 243, 201, 105), .68);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .62), 0 0 22px rgba(var(--card-accent-rgb, 243, 201, 105), .24);
+  background: #0a0d1c;
+}
 .um-card-row img {
-  width: 116px; aspect-ratio: 750 / 1050; object-fit: cover; border-radius: 10px; flex: none;
-  border: 1px solid rgba(243, 201, 105, .6); box-shadow: 0 10px 24px rgba(0, 0, 0, .55), 0 0 18px rgba(243, 201, 105, .25);
+  display: block;
+  width: 100%;
+  aspect-ratio: 750 / 1050;
+  object-fit: cover;
 }
 .um-ability {
-  flex: 1; min-width: 0; padding: 12px 14px; border-radius: 14px; white-space: pre-line; line-height: 1.65; font-size: 14px; color: #e8eaf7;
-  background: rgba(255, 255, 255, .04); border: 1px solid rgba(160, 175, 255, .16);
+  flex: 1; min-width: 0; padding: 12px 14px; border-radius: 14px;
+  line-height: 1.55; font-size: 13.5px; color: #e8eaf7;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(10, 14, 30, .55));
+  border: 1px solid rgba(160, 175, 255, .18);
+  display: flex; flex-direction: column; gap: 8px;
 }
-.um-ability-label { display: block; margin-bottom: 6px; font: 600 12px var(--font-display); letter-spacing: .08em; color: #f3c969; }
-.um-stat { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font: 600 12px var(--font-display); color: #1a1405; background: linear-gradient(135deg, #f7d77f, #e0a83c); }
+.um-meta-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.um-stat {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin: 0; padding: 3px 10px; border-radius: 999px;
+  font: 800 12px/1.2 var(--font-display); color: #1a1405;
+  background: linear-gradient(135deg, #fde68a, #e0a83c);
+  box-shadow: 0 2px 8px rgba(243, 201, 105, .3);
+}
+.um-meta-chip {
+  display: inline-flex; align-items: center; padding: 2.5px 9px; border-radius: 999px;
+  font: 600 11.5px/1.2 var(--font-display); color: #cbd5e1;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(160, 175, 255, .2);
+}
+.um-meta-chip.is-tribe { color: #bae6fd; border-color: rgba(56, 189, 248, .35); background: rgba(56, 189, 248, .1); }
+.um-meta-chip.rar-R { color: #93c5fd; border-color: rgba(79, 167, 255, .45); background: rgba(79, 167, 255, .14); }
+.um-meta-chip.rar-SR { color: #fda4af; border-color: rgba(255, 90, 110, .48); background: rgba(255, 90, 110, .15); }
+.um-meta-chip.rar-SSR, .um-meta-chip.rar-Legend { color: #fde68a; border-color: rgba(243, 201, 105, .6); background: rgba(243, 201, 105, .16); }
+
+.um-ability-label {
+  display: block; margin: 2px 0 -2px;
+  font: 700 11px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(var(--card-accent-rgb, 243, 201, 105), .9);
+}
+.um-ability-body { display: flex; flex-direction: column; gap: 7px; }
+.um-ab-line {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, .62);
+  border-left: 2.5px solid rgba(var(--card-accent-rgb, 243, 201, 105), .55);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+.um-ab-line:has(.um-kw.is-auto) { border-left-color: rgba(34, 197, 94, .75); }
+.um-ab-line:has(.um-kw.is-cont) { border-left-color: rgba(239, 68, 68, .78); }
+.um-ab-line:has(.um-kw.is-act) { border-left-color: rgba(56, 189, 248, .75); }
+.um-ab-line:has(.um-kw.is-death) { border-left-color: rgba(244, 63, 130, .78); }
+.um-ab-line:has(.um-kw.is-spell) { border-left-color: rgba(168, 85, 247, .75); }
+.um-kw {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1.5px 7px;
+  border-radius: 6px;
+  font: 700 11px/1.3 var(--font-display);
+  vertical-align: 1px;
+}
+/* ป้ายสีคีย์เวิร์ด: ออโต้=เขียว, ต่อเนื่อง=แดง, สั่งใช้งาน=ฟ้า, คำสั่งเสีย/เมื่อถูกทำลาย=ชมพูแดง, เวทมนตร์/รีแอคชั่น/แลนด์สเปล=ม่วง */
+.um-kw.is-auto { background: rgba(34, 197, 94, .2); color: #86efac; border: 1px solid rgba(34, 197, 94, .5); }
+.um-kw.is-cont { background: rgba(239, 68, 68, .22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, .55); }
+.um-kw.is-act { background: rgba(56, 189, 248, .2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, .5); }
+.um-kw.is-death { background: rgba(244, 63, 130, .24); color: #ff94bd; border: 1px solid rgba(244, 63, 130, .58); }
+.um-kw.is-spell { background: rgba(168, 85, 247, .22); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, .52); }
+.um-rule-tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font: 700 10px/1.3 var(--font-display);
+  color: #fde68a;
+  background: rgba(245, 158, 11, .16);
+  border: 1px solid rgba(245, 158, 11, .38);
+  vertical-align: 1px;
+}
+.um-ab-empty { margin: 0; font-size: 12.5px; color: #94a3b8; font-style: italic; padding: 6px 2px; }
+.um-hl-card { color: #fde68a; font-weight: 700; }
+.um-hl-tribe { color: #bae6fd; font-weight: 700; }
+.um-hl-num { color: #7dd3fc; font-weight: 700; }
+.um-hl-limit {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(148, 163, 184, .26);
+  margin-left: 3px;
+}
+.um-stat.is-buffed { background: linear-gradient(135deg, #86efac, #16a34a); color: #052e16; }
+.um-stat.is-debuffed { background: linear-gradient(135deg, #fecaca, #dc2626); color: #450a0a; }
+.um-stat.is-hp { background: linear-gradient(135deg, #fda4af, #e11d48); color: #fff; }
+.um-meta-chip.is-state { color: #86efac; border-color: rgba(74, 222, 128, .4); background: rgba(34, 197, 94, .12); }
+.um-meta-chip.is-state.is-rest { color: #cbd5e1; border-color: rgba(148, 163, 184, .35); background: rgba(100, 116, 139, .18); }
+
+/* ---------- Hover Tooltip สไตล์เดียวกับหน้าต่างยืนยันการ์ด ---------- */
+.card-tooltip {
+  --card-accent: #f3c969;
+  --card-accent-rgb: 243, 201, 105;
+  width: 310px !important;
+  padding: 13px 14px 12px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, rgba(26, 31, 66, .97), rgba(12, 15, 34, .98)) !important;
+  border: 1px solid rgba(var(--card-accent-rgb), .48) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .78), 0 0 24px rgba(var(--card-accent-rgb), .16), inset 0 1px 0 rgba(255, 255, 255, .1) !important;
+  overflow: hidden;
+}
+.card-tooltip::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--card-accent), transparent);
+}
+.card-tooltip[data-tone="spell"] { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+.card-tooltip[data-tone="arcane"] { --card-accent: #c084fc; --card-accent-rgb: 192, 132, 252; }
+.card-tooltip[data-tone="leader"] { --card-accent: #fb7185; --card-accent-rgb: 251, 113, 133; }
+.card-tooltip .tooltip-header {
+  border-bottom: 1px solid rgba(160, 175, 255, .14) !important;
+  padding-bottom: 6px !important;
+  margin-bottom: 8px !important;
+}
+.card-tooltip .tooltip-name {
+  font: 700 16px/1.2 var(--font-display) !important;
+  background: linear-gradient(100deg, #fff 20%, var(--card-accent) 68%, #fff 98%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+.card-tooltip .tooltip-chips { margin-bottom: 9px; gap: 5px; }
+.card-tooltip .tooltip-desc { white-space: normal !important; }
+.card-tooltip .um-ab-line { padding: 6px 9px; font-size: 12.5px; line-height: 1.48; }
+#holo-i-desc.um-ability-body,
+#detail-card-desc.um-ability-body { white-space: normal !important; }
+.cl-spot-skill.um-ability-body { white-space: normal !important; background: none !important; border: 0 !important; padding: 0 !important; }
+#combat-log-list .um-kw,
+#fx-card-cutin-banner .um-kw { font-size: 10px; padding: 1px 6px; margin-right: 4px; }
+#player-detail-content .um-ab-line,
+#ai-detail-content .um-ab-line { padding: 4px 7px; font-size: 10.5px; line-height: 1.38; border-radius: 6px; }
+#player-detail-content .um-kw,
+#ai-detail-content .um-kw { font-size: 9.5px; padding: 1px 5px; margin-right: 4px; }
+
+/* ปุ่มยืนยัน / ยกเลิก วางเคียงข้างกันบน Desktop (ยกเลิกซ้าย · ยืนยันขวาเด่น) */
+#custom-choice-modal.um-card-confirm #choice-modal-buttons:has(> .btn:nth-child(2):last-child),
+#custom-choice-modal.um-has-card-grid #choice-modal-buttons.um-btns-pair {
+  flex-direction: row-reverse !important;
+  gap: 10px !important;
+}
+#custom-choice-modal.um-card-confirm #choice-modal-buttons:has(> .btn:nth-child(2):last-child) > .btn:first-child,
+#custom-choice-modal.um-has-card-grid #choice-modal-buttons.um-btns-pair > #um-card-confirm-btn { flex: 2 1 0; }
+#custom-choice-modal.um-card-confirm #choice-modal-buttons:has(> .btn:nth-child(2):last-child) > .btn:last-child,
+#custom-choice-modal.um-has-card-grid #choice-modal-buttons.um-btns-pair > .btn:not(#um-card-confirm-btn) { flex: 1 1 0; }
 
 /* ปุ่มตามธีม (แปลงจากสีที่ game.js ส่งมา) */
 #choice-modal-buttons .btn { padding: 12px 16px !important; font-size: 15px; letter-spacing: .01em; }
@@ -63,11 +370,13 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
-  margin: 6px 0 16px;
+  gap: 12px;
+  margin: 4px 0 14px;
   padding: 12px 10px;
-  max-height: 56vh;
+  max-height: 54vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 175, 255, .32) transparent;
   border-radius: 14px;
   background: rgba(10, 12, 24, .55);
   border: 1px solid rgba(160, 175, 255, .15);
@@ -81,15 +390,15 @@
   padding: 6px;
   border-radius: 12px;
   background: rgba(255, 255, 255, .03);
-  border: 1px solid rgba(243, 201, 105, .28);
+  border: 1px solid rgba(var(--card-accent-rgb, 243, 201, 105), .28);
   cursor: pointer;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .um-card-pick-item:hover:not(.is-disabled) {
   transform: translateY(-6px) scale(1.03);
-  border-color: rgba(243, 201, 105, .95);
-  background: rgba(243, 201, 105, .1);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, .6), 0 0 20px rgba(243, 201, 105, .38);
+  border-color: rgba(var(--card-accent-rgb, 243, 201, 105), .92);
+  background: rgba(var(--card-accent-rgb, 243, 201, 105), .1);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .6), 0 0 20px rgba(var(--card-accent-rgb, 243, 201, 105), .32);
 }
 .um-card-pick-item:active:not(.is-disabled) {
   transform: translateY(-2px) scale(.98);
@@ -114,17 +423,23 @@
 .um-pick-caption {
   display: block;
   width: 100%;
-  padding: 4px 6px;
+  box-sizing: border-box;
+  padding: 5px 8px;
   border-radius: 8px;
-  font: 600 11.5px/1.3 var(--font-body, sans-serif);
-  color: #1a1405;
-  background: linear-gradient(135deg, #f7d77f, #e0a83c);
+  font: 700 11.5px/1.25 var(--font-display, sans-serif);
+  color: #fde68a;
+  background: rgba(243, 201, 105, .13);
+  border: 1px solid rgba(243, 201, 105, .36);
   text-align: center;
-  box-shadow: 0 3px 10px rgba(243, 201, 105, .25);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.um-card-pick-item:hover:not(.is-disabled):not(.is-preview) .um-pick-caption {
+  background: linear-gradient(135deg, #f7d77f, #e0a83c);
+  color: #1a1405;
+  border-color: transparent;
 }
 
 /* ---------- โหมดชนะ / แพ้ (เต็มจอ) ---------- */
@@ -210,6 +525,19 @@
 .um-pick-caption.is-peek { background: rgba(255, 255, 255, .08); color: #cbd5e1; box-shadow: none; }
 /* รูปการ์ดที่ตัวชี้เป้าโหมดฝึกเลือก: เรืองทองแทนกรอบปุ่ม */
 .um-card-pick-item.bof-guided-highlight { overflow: visible !important; border-color: #ffe39a !important; animation-name: bofGuidePulseFlat !important; }
+
+/* เว้นพื้นที่หัวข้อไม่ให้ชนปุ่ม 👁️ ดูสนาม ที่ลอยอยู่มุมขวาบน */
+#custom-choice-modal .modal-box:has(.btn-peek-field) #choice-modal-title,
+#intercept-modal .modal-box:has(.btn-peek-field) h2 {
+  padding-inline: 96px;
+}
+@media (max-width: 640px) {
+  #custom-choice-modal .modal-box:has(.btn-peek-field) #choice-modal-title,
+  #intercept-modal .modal-box:has(.btn-peek-field) h2 {
+    padding-inline: 0;
+    padding-top: 26px;
+  }
+}
 
 /* ---------- ปุ่มดูสนาม (Peek Field) และโหมดดูสนาม ---------- */
 .btn-peek-field {

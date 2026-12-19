@@ -173,7 +173,7 @@
       : 1;
     if (nameEl) nameEl.textContent = selected === 'mine' ? `[สล็อต #${slotNum}] ${getSavedDeckName()}` : (deck ? deck.name : selected);
     const countEl = pickerBtn.querySelector('.lb-deck-picker-sub');
-    if (countEl) countEl.textContent = selected === 'mine' ? `กำลังใช้สล็อตเด็คจัดเอง #${slotNum}` : `เลือกได้จาก 6 เด็คหลัก & 5 สล็อตจัดเอง`;
+    if (countEl) countEl.textContent = selected === 'mine' ? `กำลังใช้สล็อตเด็คจัดเอง #${slotNum}` : `เลือกได้จาก ${STANDARD.length} เด็คหลัก & 5 สล็อตจัดเอง`;
   }
 
   function ensureDeckPickerDialog() {

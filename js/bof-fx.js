@@ -152,10 +152,12 @@
 
     const trail = make('fx-trail' + (opts.ai ? ' is-ai' : ''), document.body);
     if (themed) trail.style.display = 'none';
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playAttack === 'function') window.BOF_AUDIO.playAttack();
     gsap.set(trail, { left: ax, top: ay, width: Math.hypot(bx - ax, by - ay), rotate: Math.atan2(by - ay, bx - ax) * 180 / Math.PI });
     gsap.timeline({ onComplete: () => trail.remove() })
       .fromTo(trail, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: .1, ease: 'power3.in' })
       .call(() => {
+        if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playDamage === 'function') window.BOF_AUDIO.playDamage(heavy);
         [from, to].forEach(el => { el.style.animationPlayState = 'paused'; });
         setTimeout(() => [from, to].forEach(el => { el.style.animationPlayState = ''; }), stop);
         if (!themed) sparks(to, { count: heavy ? 26 : 16, speed: heavy ? 320 : 240, rings: heavy ? 2 : 1, color: '255, 120, 80', color2: GOLD });

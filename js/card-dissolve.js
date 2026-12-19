@@ -1089,11 +1089,13 @@
         spikeBurst(c.cx, c.cy, c.W * 1.4, RED, .4, 16, 0, '#ffffff');
 
         shardsOf(c.W, c.H, 4, 4).forEach(s => {
-          c.pushPiece(s, {
-            kind: 'shard',
-            vx: (s.cx - c.cx) * rnd(1.4, 2.8),
-            vy: (s.cy - c.cy) * rnd(1.4, 2.8) - rnd(30, 80),
-            drag: 1.5,
+          const dx = s.cx - c.W / 2, dy = s.cy - c.H / 2;
+          addPart({
+            kind: 'shard', x: c.rect.left + s.cx, y: c.rect.top + s.cy,
+            vx: dx * rnd(2.2, 4.4),
+            vy: dy * rnd(2.2, 4.4) - rnd(40, 100),
+            drag: 1.8, life: rnd(.6, 1.0), size: 1, poly: s.poly,
+            cx: s.cx, cy: s.cy, tex: c.tex, rot: 0, vr: rnd(-9, 9),
             edge: 'rgba(220, 38, 38, .95)', edgeW: 1.8, tint: 'rgba(127, 29, 29, .35)'
           });
         });
@@ -1160,11 +1162,13 @@
 
         const CRYSTAL_COLS = ['#f472b6', '#ec4899', '#fbcfe8', '#ffffff', '#db2777'];
         shardsOf(c.W, c.H, 4, 5).forEach(s => {
-          c.pushPiece(s, {
-            kind: 'shard',
-            vx: (s.cx - c.cx) * rnd(1.2, 2.4),
-            vy: (s.cy - c.cy) * rnd(1.2, 2.4) - rnd(25, 65),
-            drag: 1.6,
+          const dx = s.cx - c.W / 2, dy = s.cy - c.H / 2;
+          addPart({
+            kind: 'shard', x: c.rect.left + s.cx, y: c.rect.top + s.cy,
+            vx: dx * rnd(2.0, 4.0),
+            vy: dy * rnd(2.0, 4.0) - rnd(30, 80),
+            drag: 2.0, life: rnd(.6, 1.0), size: 1, poly: s.poly,
+            cx: s.cx, cy: s.cy, tex: c.tex, rot: 0, vr: rnd(-8, 8),
             edge: 'rgba(244, 114, 182, .95)', edgeW: 1.6, tint: 'rgba(236, 72, 153, .28)'
           });
         });
@@ -1214,6 +1218,7 @@
     const lvl = levelOf(card, power);
     const c = { el, rect, host, ghost, lvl, done, W: rect.width, H: rect.height, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, n: (small() ? .6 : 1) * (.75 + lvl * .6) };
     kick();
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playDestroy === 'function') window.BOF_AUDIO.playDestroy();
     // แตกพร้อมกันหลายใบ: เหลื่อมจังหวะทีละ 90ms ไม่ให้ระเบิด + สร้าง filter ตกเฟรมเดียวกัน
     later(stagger, () => { try { (SCENES[key] || SCENES.demon)(c); } catch (e) { console.warn('[card-dissolve]', e); done(); } });
   }
