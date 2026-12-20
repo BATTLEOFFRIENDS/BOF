@@ -90,13 +90,224 @@
   text-shadow: 0 3px 0 #2a0710, 0 0 14px rgba(255, 93, 115, .85);
 }
 
-/* จอสั่นสั้นตอนปะทะ (BOFFX.impact ใส่ให้ #bof-game-arena) · is-heavy = ตี Leader */
+/* จอสั่นสั้นตอนปะทะ (BOFFX.impact ใส่ให้ #bof-game-arena) · is-heavy = ตีหนัก/Leader · is-mega = บอส/ปิดฉาก */
 .fx-shake { --amp: 3px; animation: fx-shake .18s linear; }
 .fx-shake.is-heavy { --amp: 7px; }
+.fx-shake.is-mega { --amp: 12px; animation: fx-shake .28s linear; }
 @keyframes fx-shake {
-  25% { transform: translate(var(--amp), calc(var(--amp) * -.5)); }
-  50% { transform: translate(calc(var(--amp) * -1), calc(var(--amp) * .4)); }
-  75% { transform: translate(calc(var(--amp) * .5), 0); }
+  20% { transform: translate(var(--amp), calc(var(--amp) * -.55)); }
+  45% { transform: translate(calc(var(--amp) * -1), calc(var(--amp) * .45)); }
+  70% { transform: translate(calc(var(--amp) * .65), calc(var(--amp) * -.25)); }
+  88% { transform: translate(calc(var(--amp) * -.35), 0); }
+}
+
+.fx-trail.is-boss { height: 20px; margin-top: -10px; }
+
+/* คลื่นกระแทกจุดปะทะ (BOFFX.impact) */
+.fx-impact-ring {
+  --rc: #ffd77a;
+  position: fixed; width: 42px; height: 42px; border-radius: 50%; pointer-events: none; z-index: 305;
+  transform: translate(-50%, -50%) scale(.3); opacity: 1;
+  border: 3.5px solid var(--rc);
+  box-shadow: 0 0 22px var(--rc), inset 0 0 14px var(--rc);
+  animation: fx-imp-ring .46s cubic-bezier(.15, .82, .25, 1) forwards;
+}
+.fx-impact-ring.is-ai { --rc: #ff5d73; }
+.fx-impact-ring.is-boss { --rc: #facc15; width: 58px; height: 58px; border-width: 4.5px; }
+.fx-impact-ring.is-lethal { --rc: #ff3b5c; width: 72px; height: 72px; border-width: 5px; box-shadow: 0 0 38px #ff3b5c, 0 0 18px #fde047; }
+.fx-impact-ring.is-ring2 { border-width: 2px; opacity: .85; animation-duration: .52s; }
+@keyframes fx-imp-ring {
+  0% { transform: translate(-50%, -50%) scale(.28); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+}
+
+/* แฟลชกระแทกจังหวะโจมตีหนัก/บอส/ปิดเกม */
+.fx-impact-flash {
+  position: fixed; inset: 0; pointer-events: none; z-index: 304; opacity: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 240, 195, .28), transparent 65%);
+  animation: fx-imp-flash .3s ease-out forwards;
+}
+.fx-impact-flash.is-ai { background: radial-gradient(circle at 50% 62%, rgba(255, 75, 95, .28), transparent 65%); }
+.fx-impact-flash.is-boss { background: radial-gradient(circle at 50% 50%, rgba(253, 224, 71, .34), rgba(249, 115, 22, .12) 48%, transparent 72%); }
+.fx-impact-flash.is-lethal { background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .42), rgba(255, 59, 92, .28) 45%, transparent 76%); animation-duration: .42s; }
+@keyframes fx-imp-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ขอบแดงวาบเมื่อลีดเดอร์ฝั่งเราโดนดาเมจ */
+.fx-hit-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 315; opacity: 0;
+  box-shadow: inset 0 0 90px 18px rgba(239, 68, 68, .62);
+  transition: opacity .12s ease-out;
+}
+.fx-hit-vignette.is-on { animation: fx-hit-vig .44s ease-out forwards; }
+.fx-hit-vignette.is-lethal.is-on {
+  box-shadow: inset 0 0 130px 32px rgba(220, 38, 38, .85);
+  animation-duration: .66s;
+}
+@keyframes fx-hit-vig {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ตัวเลขดาเมจปิดเกม */
+.fx-dmg.is-lethal {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: clamp(36px, 7.5vmin, 58px);
+  color: #fde047;
+  -webkit-text-stroke: 2.5px #450a0a;
+  text-shadow: 0 4px 0 #450a0a, 0 0 24px rgba(255, 59, 92, .95), 0 0 38px rgba(250, 204, 21, .7);
+}
+.fx-dmg-sub {
+  font-style: normal;
+  font: 900 clamp(13px, 2.2vmin, 17px)/1.1 'Kanit', system-ui, sans-serif;
+  color: #fff;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c);
+  border: 1px solid #fde047;
+  -webkit-text-stroke: 0;
+  box-shadow: 0 4px 16px rgba(220, 38, 38, .65);
+  white-space: nowrap;
+}
+
+/* แถบคัตอินเฉียงแบบภาพยนตร์ (BOFFX.cutIn) · ไม่บล็อกคลิก */
+.fx-cutin-slash {
+  --cs-a: #facc15; --cs-b: #f59e0b; --cs-bg: rgba(10, 14, 34, .92);
+  position: fixed; inset: 0; z-index: 365; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  font-family: 'Kanit', system-ui, sans-serif;
+}
+.fx-cutin-slash.is-reaction { --cs-a: #38bdf8; --cs-b: #a855f7; }
+.fx-cutin-slash.is-negate { --cs-a: #fb7185; --cs-b: #dc2626; }
+.fx-cutin-slash.is-lethal { --cs-a: #fde047; --cs-b: #ef4444; }
+.fcs-band {
+  position: relative; width: 112vw; padding: 14px 6vw;
+  transform: rotate(-2.4deg); transform-origin: center;
+  background: linear-gradient(90deg, transparent 0%, var(--cs-bg) 14%, rgba(15, 20, 48, .97) 50%, var(--cs-bg) 86%, transparent 100%);
+  border-top: 2px solid var(--cs-a);
+  border-bottom: 2px solid var(--cs-b);
+  box-shadow: 0 0 40px rgba(0, 0, 0, .75), 0 0 28px color-mix(in srgb, var(--cs-a) 45%, transparent);
+  overflow: hidden;
+}
+.fx-cutin-slash.is-ai .fcs-band { transform: rotate(2.4deg); }
+.fcs-lines {
+  position: absolute; inset: 0; pointer-events: none; opacity: .28;
+  background: repeating-linear-gradient(90deg, transparent 0 42px, color-mix(in srgb, var(--cs-a) 40%, transparent) 42px 45px, transparent 45px 96px);
+  animation: fcs-speed .45s linear infinite;
+}
+@keyframes fcs-speed { from { transform: translateX(0); } to { transform: translateX(96px); } }
+.fcs-inner {
+  position: relative; z-index: 2; max-width: 660px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+}
+.fx-cutin-slash.is-ai .fcs-inner { flex-direction: row-reverse; text-align: right; }
+.fcs-art {
+  position: relative; width: 78px; height: 108px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+  border: 2px solid var(--cs-a);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--cs-a) 75%, transparent), 0 10px 24px rgba(0, 0, 0, .6);
+  transform: rotate(-4deg);
+}
+.fx-cutin-slash.is-ai .fcs-art { transform: rotate(4deg); }
+.fcs-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fcs-x {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font: 900 54px/1 system-ui, sans-serif; color: #ff3b5c;
+  background: rgba(69, 10, 10, .42);
+  text-shadow: 0 0 20px #ff3b5c, 0 2px 0 #fff;
+}
+.fcs-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fcs-tag-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fx-cutin-slash.is-ai .fcs-tag-row { justify-content: flex-end; }
+.fcs-tag {
+  padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .12em;
+  background: linear-gradient(90deg, var(--cs-a), var(--cs-b)); color: #0f1224;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cs-a) 55%, transparent);
+}
+.fx-cutin-slash.is-negate .fcs-tag { color: #fff; }
+.fcs-atk {
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  background: rgba(15, 23, 42, .85); border: 1px solid var(--cs-a); color: #fef08a;
+}
+.fcs-name {
+  font-size: clamp(20px, 3.6vmin, 30px); font-weight: 900; line-height: 1.12; color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .85), 0 0 18px color-mix(in srgb, var(--cs-a) 75%, transparent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72vw;
+}
+.fcs-sub { font-size: 12.5px; font-weight: 600; color: #e2e8f0; opacity: .92; }
+
+/* วงแสง + ป้ายลอยเมื่อการ์ดสั่งทำงานสกิล (BOFFX.skillPulse) */
+.fx-skill-pulse {
+  --sp-c: #38bdf8;
+  position: fixed; transform: translate(-50%, -50%); pointer-events: none; z-index: 308;
+  border-radius: 12px;
+}
+.fx-skill-pulse.is-ai { --sp-c: #fb7185; }
+.fsp-ring {
+  position: absolute; inset: 0; border-radius: inherit;
+  border: 2.5px solid var(--sp-c);
+  box-shadow: 0 0 18px var(--sp-c), inset 0 0 12px color-mix(in srgb, var(--sp-c) 45%, transparent);
+  animation: fsp-ring .9s cubic-bezier(.16, .84, .28, 1) forwards;
+}
+.fsp-tag {
+  position: absolute; left: 50%; top: -14px; transform: translateX(-50%);
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  background: rgba(10, 14, 34, .95); border: 1px solid var(--sp-c); color: #f8fafc;
+  font: 700 11px/1.25 'Kanit', system-ui, sans-serif;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .55), 0 0 10px color-mix(in srgb, var(--sp-c) 50%, transparent);
+  animation: fsp-tag .92s ease-out forwards;
+}
+@keyframes fsp-ring {
+  0% { transform: scale(.92); opacity: 1; }
+  45% { transform: scale(1.06); opacity: .95; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+@keyframes fsp-tag {
+  0% { transform: translate(-50%, 6px) scale(.82); opacity: 0; }
+  18% { transform: translate(-50%, 0) scale(1.04); opacity: 1; }
+  75% { transform: translate(-50%, -4px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -14px) scale(.96); opacity: 0; }
+}
+
+/* ยกระดับแบนเนอร์โชว์การ์ด/สกิลกลางจอ (#fx-card-cutin-banner) ให้หรู คม และอ่านง่าย */
+#fx-card-cutin-banner {
+  background: linear-gradient(145deg, rgba(11, 15, 36, .95), rgba(20, 27, 58, .94)) !important;
+  backdrop-filter: blur(12px);
+  border-width: 1.5px !important;
+  border-left: 5px solid var(--banner-theme, #fbbf24) !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .78), 0 0 26px var(--banner-theme-bg, rgba(251, 191, 36, .35)), inset 0 1px 0 rgba(255, 255, 255, .12) !important;
+  overflow: hidden;
+}
+#fx-card-cutin-banner::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(108deg, transparent 36%, rgba(255, 255, 255, .14) 50%, transparent 64%);
+  transform: translateX(-120%);
+}
+#fx-card-cutin-banner.show::after { animation: fx-banner-sheen .75s ease-out forwards; }
+@keyframes fx-banner-sheen { to { transform: translateX(120%); } }
+#fx-card-cutin-banner img {
+  border-color: var(--banner-theme, #f3c969) !important;
+  box-shadow: 0 0 16px var(--banner-theme-bg, rgba(251, 191, 36, .4)) !important;
+}
+
+/* ลูกศรเล็งปิดเกม (Lethal) & ยูนิตพลังสูง (ATK 4+) */
+.aim-arrow.is-lethal { --aim: #ff3b5c; --aim-rgb: 255, 59, 92; }
+.aim-arrow.is-lethal .a-core, .aim-arrow.is-heavy-aim .a-core { stroke-width: 9.5; }
+.aim-arrow.is-lethal .a-glow, .aim-arrow.is-heavy-aim .a-glow { stroke-width: 28; }
+.aim-lock.is-lethal { --aim: #fde047; filter: drop-shadow(0 0 10px rgba(255, 59, 92, .95)); }
+.aim-chip.is-lethal {
+  border-color: #fde047;
+  background: linear-gradient(90deg, #991b1b, #dc2626, #991b1b);
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(255, 59, 92, .85), 0 2px 8px rgba(0, 0, 0, .6);
+  animation: aim-lethal-pulse .8s ease-in-out infinite alternate;
+}
+@keyframes aim-lethal-pulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.1); }
 }
 
 /* ลูกศรเล็งโค้ง (js/aim-fx.js): SVG เต็มจอ ไม่รับคลิก
@@ -348,5 +559,6 @@ html.is-mobile .aim-chip { padding: 1px 4px; font-size: 10px; bottom: -8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sfx-fusion-swirl-outer, .sfx-fusion-swirl-ring, .sfx-fusion-core,
-  .sfx-fusion-aura, .sfx-fusion-mat-card::before { animation: none !important; }
+  .sfx-fusion-aura, .sfx-fusion-mat-card::before,
+  .fcs-lines, .aim-chip.is-lethal, #fx-card-cutin-banner.show::after { animation: none !important; }
 }

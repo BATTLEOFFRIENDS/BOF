@@ -10978,6 +10978,18 @@ function showCardShowcaseBanner(card, actorName, actionSubText, borderColor = '#
   banner.style.setProperty('--banner-theme', borderColor);
   banner.style.setProperty('--banner-theme-bg', `${borderColor}33`);
   banner.style.borderColor = borderColor;
+  banner.classList.toggle('is-ai', isAIActor);
+
+  // ยิงแถบคัตอินเฉียงแบบภาพยนตร์ (ไม่บล็อกเกม) สำหรับจังหวะยกเลิกสกิล (Negate) หรือร่ายเวทรีแอคชั่น
+  if (window.BOFFX && typeof BOFFX.cutIn === 'function') {
+    const subStr = String(actionSubText || '');
+    const isNegateFx = /ยกเลิกความสามารถ|ยกเลิกการสั่งใช้งาน/.test(subStr);
+    if (isNegateFx) {
+      BOFFX.cutIn(card, { kind: 'negate', ai: isAIActor, sub: subStr.replace(/^🚫\s*/, '') });
+    } else if (card.type === 'ReactionSpell' && !String(actorName || '').includes('ประกาศโจมตี')) {
+      BOFFX.cutIn(card, { kind: 'reaction', ai: isAIActor, sub: subStr });
+    }
+  }
 
   if (cutinTimeoutId) clearTimeout(cutinTimeoutId);
   banner.classList.remove('show');
@@ -11040,12 +11052,25 @@ function playAttackVisualAnimation(attacker, defender, attackerSlot, targetType,
   setTimeout(() => {
     playSlotAnimation(isDefenderPlayer, defTargetSlot, 'fx-target-hit', 700);
   }, 200);
-  // ปะทะตอนการ์ดพุ่งสุด (~250ms): เส้นพุ่ง 100ms เริ่มที่ 150ms
+  // ปะทะตอนการ์ดพุ่งสุด (~250ms): เส้นพุ่ง 100ms เริ่มที่ 150ms · แยกน้ำหนักตามพลังโจมตี + จังหวะปิดเกม (Lethal)
+  const atkPower = (attackerMonster && typeof getEffectivePower === 'function')
+    ? Number(getEffectivePower(attackerMonster, attacker) || 2)
+    : Number((attackerMonster && attackerMonster.power) || 2);
+  const isLethalStrike = (targetType === 'leader' && defender && defender.leader && Number(defender.leader.hp) <= 1);
+  if (isLethalStrike && attackerMonster && window.BOFFX && typeof BOFFX.cutIn === 'function') {
+    BOFFX.cutIn(attackerMonster, { kind: 'lethal', ai: !isAttackerPlayer, power: atkPower });
+  }
   setTimeout(() => {
     if (!window.BOFFX || !BOFFX.impact) return;
     const animEl = (side, slot) => { const s = getSlotElement(side, slot); return s && slot !== 'leader' && s.querySelector('.card') || s; };
     const deck = attackerMonster && window.BOFDissolve ? BOFDissolve.deckOf(attackerMonster, attacker) : null;
-    BOFFX.impact(animEl(isAttackerPlayer, attackerSlot), animEl(isDefenderPlayer, defTargetSlot), { heavy: targetType === 'leader', ai: !isAttackerPlayer, deck });
+    BOFFX.impact(animEl(isAttackerPlayer, attackerSlot), animEl(isDefenderPlayer, defTargetSlot), {
+      heavy: targetType === 'leader',
+      ai: !isAttackerPlayer,
+      deck,
+      power: atkPower,
+      lethal: isLethalStrike
+    });
   }, 150);
 
   setTimeout(() => {
@@ -11055,18 +11080,33 @@ function playAttackVisualAnimation(attacker, defender, attackerSlot, targetType,
 
 // หน้าตาเท่านั้น: ตัวเลขดาเมจเด้งที่ Leader ของฝั่งที่เสีย HP (เรียกหลังบรรทัดที่ลด hp)
 function fxLeaderDamage(side, amount = 1) {
-  if (window.BOFFX && BOFFX.damage) BOFFX.damage(getSlotElement(side === gameState.player, 'leader'), '-' + amount);
+  const isPlayerSide = (side === gameState.player);
+  const remHp = side && side.leader ? Number(side.leader.hp) : 1;
+  const isLethal = remHp <= 0;
+  if (isLethal && window.BOF_AUDIO && typeof BOF_AUDIO.playLethalHit === 'function') {
+    BOF_AUDIO.playLethalHit();
+  }
+  if (window.BOFFX && BOFFX.damage) {
+    BOFFX.damage(getSlotElement(isPlayerSide, 'leader'), '-' + amount, { isPlayer: isPlayerSide, lethal: isLethal });
+  }
 }
 
 // หน้าตาเท่านั้น: การ์ดกำลังออกจากสนามไปสุสาน → ฉากทำลายตามธีมเด็ค (js/card-dissolve.js)
 // เรียกก่อนเอาการ์ดออกจากกระดาน: พลังปัจจุบัน (รวมบัฟ) ยังคำนวณได้ · การ์ดยังอยู่ใน DOM จนกว่าจะวาดกระดานใหม่
 // หน้าตาเท่านั้น: การ์ด/Leader ที่ใช้สกิลเรืองสีเด็ค (js/deck-fx.js) · เวทจากมือไม่มีบนสนาม = เล่นที่ Leader ผู้ร่าย
 function fxSkillActivated(card, caster) {
-  if (!window.DeckFx || !window.BOFDissolve || !card || !caster) return;
+  if (!card || !caster) return;
   const isP = caster === gameState.player;
   const slotIdx = caster.board.findIndex(m => m && m.uid === card.uid);
   const slot = slotIdx !== -1 ? getSlotElement(isP, slotIdx) : null;
   const el = (slot && (slot.querySelector('.card') || slot)) || getSlotElement(isP, 'leader');
+  if (window.BOFFX && typeof BOFFX.skillPulse === 'function' && el) {
+    BOFFX.skillPulse(el, {
+      ai: !isP,
+      label: card.type === 'ReactionSpell' ? '⚡ รีแอคชั่น' : '✨ สกิลทำงาน'
+    });
+  }
+  if (!window.DeckFx || !window.BOFDissolve) return;
   const deck = BOFDissolve.deckOf(card, caster);
   fxLastKiller = { side: caster, deck, ts: Date.now() };
   DeckFx.skill(el, deck);
@@ -16429,11 +16469,17 @@ function renderBoardSlots(containerId, contestant, isPlayerBoard) {
         }
       }
       slotEl.appendChild(cardEl);
-      // การ์ดใบใหม่ในช่องนี้ (ลงด้วยวิธีไหนก็ตาม) → เอฟเฟคโฮโลแตกตามระดับ (และคัตอินฟิวชั่นสำหรับตัวฟิวชั่น)
+      // การ์ดใบใหม่ในช่องนี้ (ลงด้วยวิธีไหนก็ตาม) → เอฟเฟคโฮโลแตกตามระดับ (คัตอินฟิวชั่น หรือ Ace Cut-in สำหรับ SSR / บอส ATK 4+)
       if (monster.uid !== prevUid && window.SummonFx) {
         SummonFx.play(slotEl, cardEl);
-        if (isFusionMonster(monster) && !monster._fusionFxPlayed && typeof SummonFx.playFusion === 'function') {
+        const isFusion = isFusionMonster(monster);
+        if (isFusion && !monster._fusionFxPlayed && typeof SummonFx.playFusion === 'function') {
           SummonFx.playFusion({ fusionCard: monster, targetSlotEl: slotEl });
+        } else if (!isFusion && window.BOFFX && typeof BOFFX.cutIn === 'function') {
+          const effAtk = typeof getEffectivePower === 'function' ? Number(getEffectivePower(monster, contestant) || 0) : Number(monster.power || 0);
+          if (monster.rarity === 'SSR' || monster.rarity === 'Legend' || effAtk >= 4) {
+            BOFFX.cutIn(monster, { kind: 'ace', ai: !isPlayerBoard, power: effAtk });
+          }
         }
         delete monster._fusionFxPlayed;
       }

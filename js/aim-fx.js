@@ -14,7 +14,7 @@
   const TARGETS = '#ai-board .slot, #ai-leader-box';
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let svg, el = {}, lock, attackerEl = null, results = new Map();
+  let svg, el = {}, lock, attackerEl = null, attackerPower = 0, results = new Map();
   let mouse = null, head = null, raf = 0, phase = 0, lockedOn = null;
 
   function aiming() {
@@ -85,6 +85,7 @@
     // shortcut: เทียบแค่ getEffectivePower ไม่รวมสกิลที่ทำงานตอนปะทะ (ลูซิเฟอร์ -1, เบลเซบับชนะตอนเสมอ, intercept)
     // ถ้าต้องตรง 100% ให้แยกการคำนวณออกจาก compareAndDestroyMonsters มาใช้ร่วมกัน
     const a = getEffectivePower(me, player);
+    attackerPower = Number(a || 0);
     document.querySelectorAll('#ai-board .slot').forEach((slot, i) => {
       const m = ai.board[i], card = slot.querySelector('.card');
       if (!m || !card) return;
@@ -95,7 +96,11 @@
       if (res !== 'lose') card.classList.add('aim-doomed');
     });
     const lb = document.getElementById('ai-leader-box');
-    if (lb) { results.set(lb, 'hit'); chip(lb, '-1 HP', 'hit'); }
+    const isLethal = !!(ai && ai.leader && Number(ai.leader.hp) <= 1);
+    if (lb) {
+      results.set(lb, isLethal ? 'lethal' : 'hit');
+      chip(lb, isLethal ? '💥 ปิดเกม! -1 HP' : '-1 HP', isLethal ? 'lethal' : 'hit');
+    }
     lockedOn = null; // DOM ถูกวาดใหม่: ให้ loop หาเป้าใหม่จากตำแหน่งเมาส์
     if (mouse) start();
   }
@@ -161,7 +166,7 @@
       ch.setAttribute('opacity', fade.toFixed(2));
     });
 
-    const cls = 'aim-arrow is-on' + (res ? ' is-' + res : '');
+    const cls = 'aim-arrow is-on' + (res ? ' is-' + res : '') + (attackerPower >= 4 ? ' is-heavy-aim' : '');
     if (svg.getAttribute('class') !== cls) svg.setAttribute('class', cls);
     raf = requestAnimationFrame(frame);
   }

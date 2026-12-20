@@ -139,52 +139,195 @@
       .to(t, { scale: 1, duration: .15 });
   }
 
-  // โจมตีปะทะ: เส้นพุ่งจาก from ไป to → hit-stop (หยุดแอนิเมชัน CSS ของ from/to ชั่วครู่) + จอสั่น + ประกาย + สั่นมือถือ
-  // heavy = ตี Leader (สั่นแรงขึ้น หยุดนานขึ้น) · reduced motion = ไม่ทำอะไร
+  function spawnImpactRing(x, y, cls, delay = 0) {
+    const fire = () => {
+      const ring = make('fx-impact-ring ' + cls, document.body);
+      ring.style.left = x + 'px';
+      ring.style.top = y + 'px';
+      setTimeout(() => ring.remove(), 520);
+    };
+    if (delay > 0) setTimeout(fire, delay);
+    else fire();
+  }
+
+  function spawnScreenFlash(cls) {
+    const f = make('fx-impact-flash ' + cls, document.body);
+    setTimeout(() => f.remove(), 340);
+  }
+
+  function pulseHitVignette(lethal = false) {
+    let v = document.getElementById('bof-hit-vignette');
+    if (!v) {
+      v = document.createElement('div');
+      v.id = 'bof-hit-vignette';
+      v.className = 'fx-hit-vignette';
+      document.body.appendChild(v);
+    }
+    v.classList.remove('is-on', 'is-lethal');
+    void v.offsetWidth;
+    v.classList.toggle('is-lethal', !!lethal);
+    v.classList.add('is-on');
+    clearTimeout(v._t);
+    v._t = setTimeout(() => v.classList.remove('is-on', 'is-lethal'), lethal ? 680 : 460);
+  }
+
+  // โจมตีปะทะ: เส้นพุ่งจาก from ไป to → hit-stop + คลื่นกระแทก + จอสั่นแยกน้ำหนักตามพลังโจมตี (light / heavy / boss / lethal)
   function impact(from, to, opts = {}) {
     if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if (!a.width || !b.width) return;
-    const heavy = !!opts.heavy, stop = heavy ? 100 : 70;
+    const power = Number(opts.power || 2);
+    const lethal = !!opts.lethal;
+    const boss = !lethal && (power >= 4 || (!!opts.heavy && power >= 3));
+    const heavy = lethal || boss || !!opts.heavy || power >= 3;
+    const stop = lethal ? 170 : (boss ? 130 : (heavy ? 100 : 65));
     const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
-    // opts.deck = เส้นพุ่ง + จุดปะทะประจำเด็ค (js/deck-fx.js วาดบน canvas) แทนเส้นดาวหางทอง/แดง · จังหวะ hit-stop เท่าเดิม (100ms)
     const themed = !!(opts.deck && window.DeckFx && DeckFx.strike(opts.deck, { x: ax, y: ay }, { x: bx, y: by }, heavy));
 
-    const trail = make('fx-trail' + (opts.ai ? ' is-ai' : ''), document.body);
+    const trail = make('fx-trail' + (opts.ai ? ' is-ai' : '') + (boss || lethal ? ' is-boss' : ''), document.body);
     if (themed) trail.style.display = 'none';
-    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playAttack === 'function') window.BOF_AUDIO.playAttack();
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playAttack === 'function') window.BOF_AUDIO.playAttack(power);
     gsap.set(trail, { left: ax, top: ay, width: Math.hypot(bx - ax, by - ay), rotate: Math.atan2(by - ay, bx - ax) * 180 / Math.PI });
     gsap.timeline({ onComplete: () => trail.remove() })
       .fromTo(trail, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: .1, ease: 'power3.in' })
       .call(() => {
-        if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playDamage === 'function') window.BOF_AUDIO.playDamage(heavy);
+        if (lethal && window.BOF_AUDIO && typeof window.BOF_AUDIO.playLethalHit === 'function') {
+          window.BOF_AUDIO.playLethalHit();
+        } else if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playDamage === 'function') {
+          window.BOF_AUDIO.playDamage(heavy, power);
+        }
         [from, to].forEach(el => { el.style.animationPlayState = 'paused'; });
         setTimeout(() => [from, to].forEach(el => { el.style.animationPlayState = ''; }), stop);
-        if (!themed) sparks(to, { count: heavy ? 26 : 16, speed: heavy ? 320 : 240, rings: heavy ? 2 : 1, color: '255, 120, 80', color2: GOLD });
-        if (window.BOFHaptic) BOFHaptic(heavy ? 30 : 15);
+
+        const ringCls = lethal ? 'is-lethal' : (boss ? 'is-boss' : (opts.ai ? 'is-ai' : 'is-hit'));
+        spawnImpactRing(bx, by, ringCls, 0);
+        if (boss || lethal) spawnImpactRing(bx, by, ringCls + ' is-ring2', 70);
+        if (heavy) spawnScreenFlash(lethal ? 'is-lethal' : (boss ? 'is-boss' : (opts.ai ? 'is-ai' : 'is-heavy')));
+
+        if (!themed || lethal) {
+          sparks(to, {
+            count: lethal ? 38 : (boss ? 30 : (heavy ? 24 : 16)),
+            speed: lethal ? 380 : (boss ? 340 : (heavy ? 300 : 240)),
+            rings: lethal || boss ? 2 : (heavy ? 2 : 1),
+            color: lethal ? '255, 70, 95' : (opts.ai ? '255, 90, 90' : '255, 140, 80'),
+            color2: GOLD
+          });
+        }
+        if (window.BOFHaptic) BOFHaptic(lethal ? [35, 30, 45] : (boss ? 35 : (heavy ? 24 : 14)));
         const arena = opts.shake || document.getElementById('bof-game-arena');
-        // จอสั่นเป็นคลาส CSS ไม่ใช่ gsap: ถ้าถูกตัดกลางทาง กระดานจะไม่ค้างเยื้อง
         if (arena) setTimeout(() => {
-          arena.classList.remove('fx-shake', 'is-heavy'); void arena.offsetWidth;
-          arena.classList.add('fx-shake'); arena.classList.toggle('is-heavy', heavy);
-          setTimeout(() => arena.classList.remove('fx-shake', 'is-heavy'), 260);
+          arena.classList.remove('fx-shake', 'is-heavy', 'is-mega'); void arena.offsetWidth;
+          arena.classList.add('fx-shake');
+          if (lethal || boss) arena.classList.add('is-mega');
+          else if (heavy) arena.classList.add('is-heavy');
+          setTimeout(() => arena.classList.remove('fx-shake', 'is-heavy', 'is-mega'), lethal ? 360 : 280);
         }, stop);
       })
       .to(trail, { opacity: 0, duration: .22 });
   }
 
-  // ตัวเลขดาเมจเด้งเหนือ el (พิกัดจอ จึงไม่หายตอนวาดกระดานใหม่) · reduced motion = โผล่แล้วจางเฉยๆ
-  function damage(el, text) {
+  // ตัวเลขดาเมจเด้งเหนือ el · รองรับ isPlayer (ขอบแดงสะเทือน) และ lethal (ป้ายปิดฉาก!)
+  function damage(el, text, opts = {}) {
+    if (opts.isPlayer && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      pulseHitVignette(!!opts.lethal);
+    }
     const r = el && el.getBoundingClientRect();
     if (!r || !r.width) return;
-    const d = make('fx-dmg', document.body);
-    d.textContent = text;
-    gsap.set(d, { left: r.left + r.width / 2, top: r.top + r.height * .58, xPercent: -50, yPercent: -50 });
+    const d = make('fx-dmg' + (opts.lethal ? ' is-lethal' : ''), document.body);
+    if (opts.lethal) {
+      d.innerHTML = `<span>${String(text)}</span><em class="fx-dmg-sub">💥 ปิดฉาก!</em>`;
+    } else {
+      d.textContent = text;
+    }
+    gsap.set(d, { left: r.left + r.width / 2, top: r.top + r.height * .55, xPercent: -50, yPercent: -50 });
     const tl = gsap.timeline({ onComplete: () => d.remove() });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return tl.fromTo(d, { opacity: 1 }, { opacity: 0, duration: .4, delay: .7 });
-    return tl.fromTo(d, { scale: .3, opacity: 0 }, { scale: 1.45, opacity: 1, duration: .16, ease: ease.lift })
+    return tl.fromTo(d, { scale: .28, opacity: 0 }, { scale: opts.lethal ? 1.65 : 1.48, opacity: 1, duration: .16, ease: ease.lift })
       .to(d, { scale: 1, duration: .3, ease: ease.settle })
-      .to(d, { y: -26, opacity: 0, duration: .55, ease: 'power1.in' }, '+=.25');
+      .to(d, { y: opts.lethal ? -36 : -26, opacity: 0, duration: opts.lethal ? .72 : .55, ease: 'power1.in' }, opts.lethal ? '+=.42' : '+=.25');
+  }
+
+  // แถบคัตอินเฉียงสั้น (~0.68 วิ, pointer-events: none ไม่หน่วงเกม): Ace Summon / Reaction / Counter Negate / Finishing Blow
+  let lastCutInAt = 0;
+  let activeCutInEl = null;
+  const CUTIN_META = {
+    ace: { tag: '✦ ACE SUMMON', sub: 'อัญเชิญยูนิตหลักลงสนาม!' },
+    reaction: { tag: '⚡ REACTION', sub: 'เปิดใช้งานเวทตอบโต้!' },
+    negate: { tag: '🚫 COUNTER NEGATE', sub: 'ยกเลิกความสามารถสำเร็จ!' },
+    lethal: { tag: '💥 FINISHING BLOW', sub: 'โจมตีปิดเกม!' }
+  };
+
+  function cutIn(card, opts = {}) {
+    if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const kind = CUTIN_META[opts.kind] ? opts.kind : 'ace';
+    const now = Date.now();
+    const highPriority = kind === 'lethal' || kind === 'negate';
+    if (!highPriority && now - lastCutInAt < 420) return;
+    lastCutInAt = now;
+
+    if (activeCutInEl && activeCutInEl.isConnected) {
+      activeCutInEl.remove();
+      activeCutInEl = null;
+    }
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playCutIn === 'function') {
+      window.BOF_AUDIO.playCutIn(kind);
+    }
+
+    const meta = CUTIN_META[kind];
+    const esc = s => String(s || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const powerNum = opts.power !== undefined ? opts.power : card.power;
+    const showAtk = card.type === 'Monster' && powerNum !== undefined && Number(powerNum) > 0;
+    const el = make(`fx-cutin-slash is-${kind}${opts.ai ? ' is-ai' : ''}`, document.body);
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `
+      <div class="fcs-band">
+        <div class="fcs-lines"></div>
+        <div class="fcs-inner">
+          <div class="fcs-art">
+            <img src="${esc(card.image || '')}" alt="">
+            ${kind === 'negate' ? '<span class="fcs-x">✕</span>' : ''}
+          </div>
+          <div class="fcs-copy">
+            <div class="fcs-tag-row">
+              <span class="fcs-tag">${esc(opts.tag || meta.tag)}</span>
+              ${showAtk ? `<span class="fcs-atk">⚔️ ATK ${powerNum}</span>` : ''}
+            </div>
+            <div class="fcs-name">${esc(card.name || '')}</div>
+            <div class="fcs-sub">${esc(opts.sub || meta.sub)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    activeCutInEl = el;
+    const dir = opts.ai ? 1 : -1;
+    const band = el.querySelector('.fcs-band');
+    const inner = el.querySelector('.fcs-inner');
+    const clean = () => {
+      if (el.isConnected) el.remove();
+      if (activeCutInEl === el) activeCutInEl = null;
+    };
+    setTimeout(clean, 1450);
+
+    gsap.timeline({ onComplete: clean })
+      .fromTo(band, { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 1, duration: .16, ease: 'power4.out' })
+      .fromTo(inner, { x: dir * 70, opacity: 0 }, { x: 0, opacity: 1, duration: .2, ease: 'power3.out' }, '<.03')
+      .to(inner, { x: dir * -12, duration: .62, ease: 'none' })
+      .to(inner, { x: dir * -80, opacity: 0, duration: .18, ease: 'power2.in' })
+      .to(band, { scaleY: 0, opacity: 0, duration: .15, ease: 'power2.in' }, '<.04');
+  }
+
+  // วงแสง + ป้ายลอยสั้นเหนือการ์ดที่กำลังสั่งใช้งานสกิล (อิงพิกัดจอ ไม่หายเมื่อกระดานวาดใหม่)
+  function skillPulse(el, opts = {}) {
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const host = make(`fx-skill-pulse${opts.ai ? ' is-ai' : ''}`, document.body);
+    host.style.left = (r.left + r.width / 2) + 'px';
+    host.style.top = (r.top + r.height / 2) + 'px';
+    host.style.width = (r.width + 14) + 'px';
+    host.style.height = (r.height + 14) + 'px';
+    host.innerHTML = `<span class="fsp-ring"></span><span class="fsp-tag">${opts.label || '✨ สกิลทำงาน'}</span>`;
+    setTimeout(() => host.remove(), 950);
   }
 
   // พลิกการ์ด 3D: เริ่มเห็นหลังการ์ด (หมุน 180° → 90°) แล้วถอดหลังออกตอนการ์ดตั้งฉาก หมุนต่อ 90° → 0° เห็นหน้าการ์ด
@@ -210,5 +353,5 @@
     }).catch(() => back.remove());
   }
 
-  window.BOFFX = { ease, seal, slam, shatter, beam, link, pop, touch, tapAt, sparks, impact, damage, flip };
+  window.BOFFX = { ease, seal, slam, shatter, beam, link, pop, touch, tapAt, sparks, impact, damage, flip, cutIn, skillPulse, pulseHitVignette };
 })();

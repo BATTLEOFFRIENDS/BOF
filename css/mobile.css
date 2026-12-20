@@ -1213,3 +1213,27 @@ html.is-mobile #deck-builder-modal .deck-list-row-item.is-swipe-removing {
   border-color: #f87171 !important;
   border-left-color: #ef4444 !important;
 }
+
+/* 14. มือถือ: แถบคัตอินเฉียง + ป้ายสกิลทำงาน (Battle Juice) */
+html.is-mobile .fcs-band {
+  padding: 10px 16px;
+}
+html.is-mobile .fcs-inner {
+  gap: 12px;
+}
+html.is-mobile .fcs-art {
+  width: 56px;
+  height: 78px;
+}
+html.is-mobile .fcs-name {
+  font-size: 18px;
+  max-width: 64vw;
+}
+html.is-mobile .fcs-sub {
+  font-size: 11px;
+}
+html.is-mobile .fsp-tag {
+  font-size: 9.5px;
+  padding: 1.5px 6px;
+  top: -12px;
+}

@@ -486,21 +486,24 @@
     }
   }
 
-  function playAttack() {
+  function playAttack(power = 2) {
     if (!ready()) return;
     const now = ctx.currentTime;
+    const p = Number(power || 2);
+    const heavy = p >= 4;
+    const dur = heavy ? 0.28 : 0.22;
 
     const whoosh = ctx.createBufferSource();
-    whoosh.buffer = makeNoiseBuffer(0.22, 0.55);
+    whoosh.buffer = makeNoiseBuffer(dur, heavy ? 0.65 : 0.55);
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(380, now);
-    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.09);
-    filter.frequency.exponentialRampToValueAtTime(520, now + 0.21);
-    filter.Q.setValueAtTime(2.2, now);
+    filter.frequency.setValueAtTime(heavy ? 240 : 380, now);
+    filter.frequency.exponentialRampToValueAtTime(heavy ? 1850 : 2200, now + 0.095);
+    filter.frequency.exponentialRampToValueAtTime(heavy ? 320 : 520, now + dur - 0.01);
+    filter.Q.setValueAtTime(heavy ? 1.8 : 2.2, now);
     const g1 = ctx.createGain();
-    g1.gain.setValueAtTime(0.32, now);
-    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    g1.gain.setValueAtTime(heavy ? 0.42 : 0.32, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + dur);
     whoosh.connect(filter);
     filter.connect(g1);
     g1.connect(sfxGain);
@@ -508,32 +511,39 @@
 
     const osc = ctx.createOscillator();
     const g2 = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.1);
-    osc.frequency.exponentialRampToValueAtTime(190, now + 0.2);
-    g2.gain.setValueAtTime(0.18, now);
-    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
-    osc.connect(g2);
+    osc.type = heavy ? 'sawtooth' : 'triangle';
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(heavy ? 900 : 1600, now);
+    osc.frequency.setValueAtTime(heavy ? 160 : (p >= 3 ? 210 : 250), now);
+    osc.frequency.exponentialRampToValueAtTime(heavy ? 480 : 620, now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(heavy ? 110 : 190, now + dur - 0.02);
+    g2.gain.setValueAtTime(heavy ? 0.22 : 0.18, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + dur - 0.01);
+    osc.connect(lp);
+    lp.connect(g2);
     g2.connect(sfxGain);
     osc.start(now);
-    osc.stop(now + 0.22);
+    osc.stop(now + dur);
   }
 
-  function playDamage(heavy = false) {
+  function playDamage(heavy = false, power = 2) {
     if (!ready()) return;
     const now = ctx.currentTime;
-    const dur = heavy ? 0.3 : 0.2;
+    const p = Number(power || 2);
+    const boss = p >= 4;
+    const isHeavy = !!heavy || p >= 3;
+    const dur = boss ? 0.38 : (isHeavy ? 0.3 : 0.2);
 
     const sub = ctx.createOscillator();
     const lp = ctx.createBiquadFilter();
     const g1 = ctx.createGain();
     sub.type = 'triangle';
-    sub.frequency.setValueAtTime(heavy ? 150 : 135, now);
-    sub.frequency.exponentialRampToValueAtTime(heavy ? 32 : 42, now + dur);
+    sub.frequency.setValueAtTime(boss ? 165 : (isHeavy ? 150 : 135), now);
+    sub.frequency.exponentialRampToValueAtTime(boss ? 26 : (isHeavy ? 32 : 42), now + dur);
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(420, now);
-    g1.gain.setValueAtTime(heavy ? 0.62 : 0.48, now);
+    lp.frequency.setValueAtTime(boss ? 520 : 420, now);
+    g1.gain.setValueAtTime(boss ? 0.72 : (isHeavy ? 0.62 : 0.48), now);
     g1.gain.exponentialRampToValueAtTime(0.001, now + dur);
     sub.connect(lp);
     lp.connect(g1);
@@ -542,18 +552,162 @@
     sub.stop(now + dur + 0.02);
 
     const hit = ctx.createBufferSource();
-    hit.buffer = makeNoiseBuffer(heavy ? 0.16 : 0.11, 0.28);
+    hit.buffer = makeNoiseBuffer(boss ? 0.2 : (isHeavy ? 0.16 : 0.11), boss ? 0.35 : 0.28);
     const bp = ctx.createBiquadFilter();
     bp.type = 'lowpass';
-    bp.frequency.setValueAtTime(heavy ? 1600 : 1200, now);
-    bp.frequency.exponentialRampToValueAtTime(240, now + (heavy ? 0.15 : 0.1));
+    bp.frequency.setValueAtTime(boss ? 2200 : (isHeavy ? 1600 : 1200), now);
+    bp.frequency.exponentialRampToValueAtTime(220, now + (boss ? 0.19 : (isHeavy ? 0.15 : 0.1)));
     const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(heavy ? 0.42 : 0.3, now);
-    g2.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.16 : 0.11));
+    g2.gain.setValueAtTime(boss ? 0.5 : (isHeavy ? 0.42 : 0.3), now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + (boss ? 0.2 : (isHeavy ? 0.16 : 0.11)));
     hit.connect(bp);
     bp.connect(g2);
     g2.connect(sfxGain);
     hit.start(now);
+
+    if (boss) {
+      // เสียงเหล็ก/คลื่นกระแทกเพิ่มน้ำหนักให้ยูนิตพลัง 4+
+      const ring = ctx.createOscillator();
+      const rg = ctx.createGain();
+      ring.type = 'sine';
+      ring.frequency.setValueAtTime(320, now);
+      ring.frequency.exponentialRampToValueAtTime(92, now + 0.22);
+      rg.gain.setValueAtTime(0.24, now);
+      rg.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      ring.connect(rg);
+      rg.connect(sfxGain);
+      ring.start(now);
+      ring.stop(now + 0.25);
+    }
+  }
+
+  let lastLethalSfxAt = 0;
+  function playLethalHit() {
+    if (!ready()) return;
+    const nowMs = Date.now();
+    if (nowMs - lastLethalSfxAt < 400) return;
+    lastLethalSfxAt = nowMs;
+    const now = ctx.currentTime;
+
+    // 1. แรงระเบิดเบสหนักปิดฉาก
+    const sub = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(190, now);
+    sub.frequency.exponentialRampToValueAtTime(24, now + 0.55);
+    g1.gain.setValueAtTime(0.78, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+    sub.connect(g1);
+    g1.connect(sfxGain);
+    sub.start(now);
+    sub.stop(now + 0.6);
+
+    // 2. เสียงกระแทก + แตกกระจาย
+    const burst = ctx.createBufferSource();
+    burst.buffer = makeNoiseBuffer(0.32, 0.4);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2800, now);
+    lp.frequency.exponentialRampToValueAtTime(180, now + 0.3);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.48, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    burst.connect(lp);
+    lp.connect(g2);
+    g2.connect(sfxGain);
+    burst.start(now);
+
+    // 3. เสียงกังวานปิดฉาก (Power Chord)
+    [220, 329.63, 440, 659.25].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = i < 2 ? 'sawtooth' : 'sine';
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1400, now + 0.04);
+      o.frequency.setValueAtTime(f, now + 0.04);
+      g.gain.setValueAtTime(0.11, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+      o.connect(flt);
+      flt.connect(g);
+      g.connect(sfxGain);
+      o.start(now + 0.04);
+      o.stop(now + 0.65);
+    });
+  }
+
+  function playNegate() {
+    if (!ready()) return;
+    const now = ctx.currentTime;
+    // เสียงตัดสกิล/กระจกแตกเฉียบคม
+    const ping = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    ping.type = 'sawtooth';
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1800, now);
+    bp.Q.setValueAtTime(3.2, now);
+    ping.frequency.setValueAtTime(1180, now);
+    ping.frequency.exponentialRampToValueAtTime(260, now + 0.24);
+    g1.gain.setValueAtTime(0.32, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    ping.connect(bp);
+    bp.connect(g1);
+    g1.connect(sfxGain);
+    ping.start(now);
+    ping.stop(now + 0.28);
+
+    const shatter = ctx.createBufferSource();
+    shatter.buffer = makeNoiseBuffer(0.22, 0.3);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(2900, now);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.26, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    shatter.connect(hp);
+    hp.connect(g2);
+    g2.connect(sfxGain);
+    shatter.start(now);
+  }
+
+  function playCutIn(kind = 'ace') {
+    if (!ready()) return;
+    if (kind === 'negate') { playNegate(); return; }
+    const now = ctx.currentTime;
+
+    // เสียงฟันอากาศเข้าฉาก Cut-in
+    const sw = ctx.createBufferSource();
+    sw.buffer = makeNoiseBuffer(0.18, 0.45);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(500, now);
+    bp.frequency.exponentialRampToValueAtTime(3200, now + 0.14);
+    bp.Q.setValueAtTime(2.0, now);
+    const g0 = ctx.createGain();
+    g0.gain.setValueAtTime(0.24, now);
+    g0.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    sw.connect(bp);
+    bp.connect(g0);
+    g0.connect(sfxGain);
+    sw.start(now);
+
+    const chord = kind === 'reaction'
+      ? [659.25, 987.77, 1318.5]
+      : (kind === 'lethal' ? [293.66, 440, 587.33] : [440, 659.25, 880]);
+    chord.forEach((f, idx) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + 0.03 + idx * 0.025;
+      o.type = idx === 0 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      o.connect(g);
+      g.connect(sfxGain);
+      o.start(t);
+      o.stop(t + 0.36);
+    });
   }
 
   function playSpell() {
@@ -879,6 +1033,9 @@
     playCardPlay,
     playAttack,
     playDamage,
+    playLethalHit,
+    playNegate,
+    playCutIn,
     playSpell,
     playSkill,
     playDestroy,
