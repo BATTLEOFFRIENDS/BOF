@@ -14101,16 +14101,16 @@ const aiConfig = (function () {
 })();
 
 function isHardAI() {
-  return typeof aiConfig !== 'undefined' && aiConfig.difficulty === 'HARD';
+  return typeof aiConfig !== 'undefined' && (aiConfig.difficulty === 'HARD' || Number(aiConfig.bossTier || 0) >= 2);
 }
 
-// 🔥 เด็คจัดเต็มสำหรับ AI ระดับ HARD (20 ใบเป๊ะ ผสมการ์ดบูสเตอร์ BT01 & BT02 คอมโบเมต้าโหดสุดของแต่ละสาย)
+// 🔥 เด็คจัดเต็มสำหรับ AI ระดับ HARD (20 ใบเป๊ะ ผสมการ์ดบูสเตอร์ BT01/BT02/BT03 คอมโบเมต้าโหดสุดของแต่ละสาย)
 const HARD_AI_BT_DECK_LISTS = {
-  // L01 เด็คจิต + BT01 (โมโมจิต จั่ว 2 & ชุบตัวเอง, โทโคยาจิต ลุกฟรี, จิตไนท์อาย รีไซเคิลนรกจั่ว 2)
+  // L01 เด็คจิต + BT01 & BT03 (เดจิต 5%, คิริชิจิต, โอจิจิต, โมโมจิต, ถีบสวน, โอ้ยใครเกาะหลัง)
   L01: [
-    'M01', 'M01', 'M02', 'M02', 'M03', 'M04', 'M05', 'M05', 'M06', 'M06',
-    'BT01_01', 'BT01_01', 'BT01_02', 'BT01_02', 'BT01_03',
-    'S01', 'S01', 'S02', 'S02', 'S03'
+    'M01', 'M01', 'M02', 'M05', 'M06', 'BT01_01', 'BT01_01', 'BT01_02',
+    'BT03_01', 'BT03_01', 'BT03_02', 'BT03_02', 'BT03_03', 'BT03_04', 'BT03_04',
+    'BT03_05', 'BT03_05', 'BT03_06', 'BT03_06', 'S01'
   ],
   // L02 เด็คขุนเหนือ
   L02: DECK_LISTS.L02,
@@ -14120,10 +14120,16 @@ const HARD_AI_BT_DECK_LISTS = {
     'BT01_07', 'BT01_08', 'BT01_08', 'BT01_09', 'BT01_09',
     'DM09', 'DM12', 'DM13', 'DS01', 'DS01', 'DS02'
   ],
-  // L04 เด็คไดโน
-  L04: DECK_LISTS.L04,
-  // L05 เด็คปีศาจ
-  L05: DECK_LISTS.L05,
+  // L04 เด็คไดโน + BT01 (แองคิโลซอรัสโม่กอง, สเตโกซอรัสโม่+บัฟ +2)
+  L04: [
+    'DN01', 'DN01', 'DN02', 'DN02', 'DN03', 'DN03', 'DN04', 'DN04', 'DN05', 'DN05',
+    'DN06', 'DN07', 'BT01_13', 'BT01_13', 'BT01_15', 'BT01_15', 'DNS01', 'DNS01', 'DNS02', 'DNS03'
+  ],
+  // L05 เด็คปีศาจ + BT03 (เมฟิสโตช่อง 2 บัฟปีก +2 & ยกเลิกตี, อซาเซล, ลิลิธ, แอสตารอธ, โซ่ตรวนมิติมืด)
+  L05: [
+    'DMM01', 'DMM01', 'DMM02', 'DMM02', 'DMM04', 'DMM05', 'DMM07', 'DMS01', 'DMS03', 'DMS03',
+    'BT03_07', 'BT03_07', 'BT03_08', 'BT03_08', 'BT03_09', 'BT03_09', 'BT03_10', 'BT03_10', 'BT03_11', 'BT03_11'
+  ],
   // L06 เด็คโอ๊ต
   L06: DECK_LISTS.L06,
   // L07 เด็คมาโดกะ + BT01 (คิวเบย์ ทิ้งหาสาวน้อยเวทมนตร์ 2 ใบ, นักเรียนใหม่ โฮมุระ ทิ้งมือยิงบอร์ด, ความรักที่แท้จริง อมตะจากสกิลทั้งเกม)
@@ -14147,13 +14153,16 @@ const HARD_AI_BT_DECK_LISTS = {
 };
 
 function getAIDeckListForLeader(leaderId, difficulty) {
+  if (typeof aiConfig !== 'undefined' && Array.isArray(aiConfig.customDeckList) && aiConfig.customDeckList.length === 20) {
+    return [...aiConfig.customDeckList];
+  }
   if (difficulty === 'HARD' && HARD_AI_BT_DECK_LISTS[leaderId] && HARD_AI_BT_DECK_LISTS[leaderId].length === 20) {
     return [...HARD_AI_BT_DECK_LISTS[leaderId]];
   }
   return getDefaultDeckForLeader(leaderId);
 }
 
-// 🧠 ระบบ Mulligan อัจฉริยะสำหรับ AI ระดับ HARD (เปลี่ยนการ์ดที่ค้างมือตอนเริ่มเกมออก เพื่อหาตัวเปิดเกมและคอมโบ BT)
+// 🧠 ระบบ Mulligan อัจฉริยะสำหรับ AI ระดับ HARD / หอคอยบอส (เปลี่ยนการ์ดที่ค้างมือตอนเริ่มเกมออก เพื่อหาตัวเปิดเกมและคอมโบ BT)
 function performAIMulligan(ai) {
   if (!ai || !Array.isArray(ai.hand) || !isHardAI()) return;
   const indicesToMulligan = [];
@@ -14163,7 +14172,7 @@ function performAIMulligan(ai) {
     if (!card) return;
     let shouldReplace = false;
     // 1. การ์ดบอสที่ลงเทิร์นแรกไม่ได้ หรือควรอยู่ในกอง/นรกมากกว่า
-    if (card.id === 'BT02_04' || card.id === 'MD09' || card.id === 'KL01' || card.id === 'BT02_11' || card.id === 'RP01' || card.id === 'M04' || card.id === 'OM07') {
+    if (card.id === 'BT02_04' || card.id === 'MD09' || card.id === 'KL01' || card.id === 'BT02_11' || card.id === 'RP01' || card.id === 'M04' || card.id === 'OM07' || card.id === 'BT03_12' || card.id === 'BT03_13') {
       shouldReplace = true;
     }
     // 2. การ์ดอนาคตที่ยังไม่มีร่างต้นในมือ หรือ LandSpell ที่ควรเปิดจากกอง
@@ -14188,6 +14197,17 @@ function performAIMulligan(ai) {
   if (indicesToMulligan.length > 0) {
     performMulligan(ai, indicesToMulligan);
   }
+
+  // 🗼 หอคอยบอสระดับสูง (ชั้น 7-9): กันมือเริ่มต้นบริคไร้ตัวลงสนาม (จั่วซ้ำแบบถูกกติกา 1 รอบถ้าไม่มีมอนสเตอร์ที่ลงได้)
+  if (typeof aiConfig !== 'undefined' && Number(aiConfig.bossTier || 0) >= 3) {
+    const hasPlayableUnit = ai.hand.some(c => c && c.type === 'Monster' && !c.cannotNormalSummon && !c.isSpy && c.id !== 'M04');
+    if (!hasPlayableUnit && ai.hand.length > 0 && ai.deck.length >= 2) {
+      const retryIdxs = ai.hand
+        .map((c, idx) => (c && (c.type !== 'Monster' || c.cannotNormalSummon || c.id === 'M04') ? idx : -1))
+        .filter(idx => idx !== -1);
+      if (retryIdxs.length > 0) performMulligan(ai, retryIdxs);
+    }
+  }
 }
 
 // 🧠 ประเมินคุณค่าของการ์ดในการทิ้งจากมือสำหรับ AI ระดับ HARD (คะแนนยิ่งสูง ยิ่งควรเลือกทิ้งก่อน)
@@ -14197,7 +14217,7 @@ function getAIDiscardScore(contestant, card, opts = {}) {
   let score = 0;
 
   // 1. การ์ดที่ได้ประโยชน์ทันทีเมื่อถูกทิ้งลงนรก
-  if (card.id === 'KL04' || card.id === 'KG01') score += 100; // ถูกทิ้งแล้วอัญเชิญลงสนามฟรี!
+  if (card.id === 'KL04' || card.id === 'KG01' || card.id === 'BT03_03') score += 105; // ถูกทิ้งแล้วอัญเชิญลงสนามฟรี!
   if (card.id === 'KG06') score += 95; // โคเอ็น: ถูกทิ้งแล้วทำลายยูนิตหรือตัดมืออีกฝ่าย
   if (card.id === 'RD07') score += 90; // SUNDAY: ถูกทิ้งแล้วเก็บยูนิตจากนรก + อยู่ในนรกบัฟทีม +1
   if (opts.isFromOnami && card.id === 'DM05') score += 110; // ซึรุรุถูกโอนามิทิ้ง -> บังคับอีกฝ่ายทิ้งมือ
@@ -14210,8 +14230,8 @@ function getAIDiscardScore(contestant, card, opts = {}) {
 
   // 2. การ์ดที่มีสกิลสั่งใช้จากนรก หรือต้องสะสมในนรก
   if (card.id === 'KL10' || card.id === 'KL02' || card.id === 'KL07' || card.id === 'KL08') score += 55;
-  if (card.id === 'BT01_01' || card.id === 'M04' || card.id === 'KG02' || card.id === 'KG04' || card.id === 'RP07' || card.id === 'RP10') score += 45;
-  if (card.id === 'BT02_06' || card.id === 'BT02_07') score += 40;
+  if (card.id === 'BT01_01' || card.id === 'BT03_02' || card.id === 'M04' || card.id === 'KG02' || card.id === 'KG04' || card.id === 'RP07' || card.id === 'RP10') score += 48;
+  if (card.id === 'BT02_06' || card.id === 'BT02_07' || card.id === 'BT03_11') score += 42;
   if (card.id === 'BT02_12' || card.id === 'BT02_13') score += 35; // วัตถุดิบ Uroboros ในนรก
   if (contestant.leader && contestant.leader.id === 'L07' && hasCardTribe(card, 'สาวน้อยเวทมนตร์')) {
     const alreadyInGrave = (contestant.graveyard || []).some(g => g && g.id === card.id);
@@ -14324,6 +14344,23 @@ function getAIMonsterSummonPriority(ai, player, card) {
   if (card.id === 'DM01' && (ai.graveyard.some(c => c.id === 'DM02') || ai.deck.some(c => c.id === 'DM02'))) score += 36;
   if (card.id === 'MD01' && ai.hand.length >= 2) score += 34;
   if (card.id === 'BT01_08' || card.id === 'BT01_09' || card.id === 'BT01_10' || card.id === 'RD04' || card.id === 'RD05' || card.id === 'RD06') score += 25;
+  // BT03 & BT01 Boss Tactical Priorities
+  if (card.id === 'BT03_04') {
+    // เดจิต 5%: ลงกวาดบอร์ดเมื่อฝั่งตรงข้ามมี >=2 ใบ หรือมีตัวพลังสูง >=3 (ไม่ทิ้งเปล่าตอนบอร์ดโล่ง)
+    const hasHighEnemy = enemyUnits.some(em => getEffectivePower(em, player) >= 3);
+    if (enemyUnits.length >= 2 || hasHighEnemy) score += 68;
+    else if (enemyUnits.length === 0) score -= 32;
+  }
+  if (card.id === 'BT03_01') score += 44; // คิริชิจิต เรียกบาคุจิต+ชุบเอง
+  if (card.id === 'BT03_02') score += 36; // โอจิจิต บัฟจิต +1
+  if (card.id === 'BT03_10') score += 54; // เมฟิสโต ช่อง 2 +2 ปีก + ยกเลิกโจมตี
+  if (card.id === 'BT03_07') {
+    const totalDark = (ai.darkDimension || []).length + (player.darkDimension || []).length;
+    score += totalDark >= 6 ? 50 : 28;
+  }
+  if (card.id === 'BT03_08') score += 22 + Math.floor(((ai.darkDimension || []).length) / 2) * 10;
+  if (card.id === 'BT03_09') score += 34; // แอสตารอธ เติมมิติมืด + จั่ว
+  if (card.id === 'BT01_13' || card.id === 'BT01_15') score += 32; // ไดโน BT01 โม่กอง & บัฟ +2
   if (card.id === 'NM04') score += 25;
 
   // เก็บการ์ดที่มีสกิลป้องกันจากมือไว้ก่อนถ้าไม่จำเป็น
@@ -15103,7 +15140,8 @@ function performSingleAIMainAction() {
     }
 
     let summonIdx = -1;
-    if (diff === 'HARD') {
+    const bossTier = Number(aiConfig.bossTier || 0);
+    if (isHardAI() || bossTier >= 1) {
       let bestScore = -999;
       ai.hand.forEach((c, idx) => {
         if (c && c.type === 'Monster' && !c.cannotNormalSummon && !c.isSpy && c.id !== 'M04') {
@@ -15130,10 +15168,19 @@ function performSingleAIMainAction() {
       resetCardStateForZoneChange(summoned);
       summoned.state = 'Stand';
       if (summoned.id === 'NM04') summoned.permPowerMod += 1;
-      ai.board[emptySlot] = summoned;
 
-      showCardShowcaseBanner(summoned, 'AI อัญเชิญยูนิต!', `ลงช่องที่ ${emptySlot + 1} (Power ${getEffectivePower(summoned, ai)})`, '#f59e0b');
-      setLog(`🤖 AI อัญเชิญ "${summoned.name}" ลงช่องที่ ${emptySlot + 1}!`);
+      // 🧠 จัดตำแหน่งช่องลงสนามอย่างฉลาด (เมฟิสโต BT03_10 ลงช่อง 2 เพื่อให้ช่อง 1 & 3 พลัง +2!)
+      let chosenSlot = emptySlot;
+      if (summoned.id === 'BT03_10' && ai.board[1] === null) {
+        chosenSlot = 1;
+      } else if (ai.hand.some(c => c && c.id === 'BT03_10')) {
+        if (ai.board[0] === null) chosenSlot = 0;
+        else if (ai.board[2] === null) chosenSlot = 2;
+      }
+      ai.board[chosenSlot] = summoned;
+
+      showCardShowcaseBanner(summoned, 'AI อัญเชิญยูนิต!', `ลงช่องที่ ${chosenSlot + 1} (Power ${getEffectivePower(summoned, ai)})`, '#f59e0b');
+      setLog(`🤖 AI อัญเชิญ "${summoned.name}" ลงช่องที่ ${chosenSlot + 1}!`);
 
       if (summoned.id === 'M01') {
         let bestTarget = -1;
@@ -15157,7 +15204,7 @@ function performSingleAIMainAction() {
           caster: ai,
           opponent: player,
           sourceCard: summoned,
-          sourceSlot: emptySlot,
+          sourceSlot: chosenSlot,
           isAI: true,
           isNormalSummon: true
         });
@@ -16013,6 +16060,43 @@ function aiCastBestNormalSpell(ai, player, diff) {
     });
   }
 
+  // 14.5 โอ้ยใครเกาะหลัง!!! (BT03_06): ส่งยูนิตจากกองลงนรก 1 ใบ -> จั่ว 2 ใบ
+  const bt03_06Idx = ai.hand.findIndex(c => c && c.id === 'BT03_06');
+  if (bt03_06Idx !== -1 && ai.deck.some(c => c && c.type === 'Monster')) {
+    return executeAISpellCast(ai, bt03_06Idx, (spell) => {
+      const preferIds = ['BT01_01', 'BT03_02', 'M01', 'BT03_01'];
+      let dIdx = ai.deck.findIndex(c => c && c.type === 'Monster' && preferIds.includes(c.id));
+      if (dIdx === -1) dIdx = ai.deck.findIndex(c => c && c.type === 'Monster');
+      if (dIdx !== -1) {
+        const sent = ai.deck.splice(dIdx, 1)[0];
+        resetCardStateForZoneChange(sent);
+        ai.graveyard.push(sent);
+        ai.deck = shuffleDeck(ai.deck);
+      }
+      drawCards(ai, 2);
+      showCardShowcaseBanner(spell, 'AI ใช้เวทมนตร์ โอ้ยใครเกาะหลัง!!!', '👻 ส่งยูนิตจากกองลงนรก 1 ใบ -> จั่วการ์ด 2 ใบ!', '#22c55e');
+      setLog('👻 [AI โอ้ยใครเกาะหลัง!!!] ส่งยูนิตจากกองลงนรก 1 ใบ และจั่วการ์ด 2 ใบ!');
+      renderGame();
+    });
+  }
+
+  // 14.6 โซ่ตรวนมิติมืด (BT03_11): นำการ์ดบนมือเข้ามิติมืด 1 ใบ -> จั่ว 2 ใบ
+  const bt03_11Idx = ai.hand.findIndex(c => c && c.id === 'BT03_11');
+  if (bt03_11Idx !== -1 && ai.hand.length >= 2 && ai.deck.length >= 1) {
+    return executeAISpellCast(ai, bt03_11Idx, (spell) => {
+      const pickIdx = isHardAI() ? pickBestAIDiscardIndex(ai) : (ai.hand.length - 1);
+      if (pickIdx !== -1 && ai.hand[pickIdx]) {
+        const banished = ai.hand.splice(pickIdx, 1)[0];
+        resetCardStateForZoneChange(banished);
+        ai.darkDimension.push(banished);
+      }
+      drawCards(ai, 2);
+      showCardShowcaseBanner(spell, 'AI ใช้เวทมนตร์ โซ่ตรวนมิติมืด!', '⛓️ ส่งการ์ดจากมือเข้ามิติมืด 1 ใบ -> จั่วการ์ด 2 ใบ!', '#a855f7');
+      setLog('⛓️ [AI โซ่ตรวนมิติมืด] นำการ์ดบนมือ 1 ใบเข้ามิติมืด และจั่วการ์ด 2 ใบ!');
+      renderGame();
+    });
+  }
+
   // 15. (ระดับ HARD) จิตไนท์อาย รู้อนาคต (BT01_03) / หน่วยข่าวกรอง (NS04) / หนึ่งเดียวเพื่อทุกสิ่ง (S03) / ทุกสิ่งเพื่อหนึ่งเดียว (S04) และเวททั่วไปที่มี CAST_SPELL
   for (let hIdx = 0; hIdx < ai.hand.length; hIdx++) {
     const sp = ai.hand[hIdx];
@@ -16067,6 +16151,8 @@ function aiPlayBattlePhase(slotIndex) {
   const ai = gameState.ai;
   const player = gameState.player;
   const diff = aiConfig.difficulty;
+  const bossTier = Number(aiConfig.bossTier || 0);
+  const smartBattle = (diff === 'HARD' || isHardAI());
 
   if (slotIndex >= 3) {
     // ตรวจสอบว่ามียูนิตที่ลุกขึ้น Stand จากสกิลออโต้ (เช่น อินโดมินัสเร็กซ์ / อินโดแรปเตอร์) หรือไม่
@@ -16076,7 +16162,7 @@ function aiPlayBattlePhase(slotIndex) {
       return;
     }
 
-    if (diff === 'HARD') {
+    if (smartBattle) {
       const emiSlot = ai.board.findIndex(m => m && m.id === 'DM08' && m.state === 'Rest' && !m.usedSkills.emiReattack);
       const hasDebirun = ai.board.some(m => m && m.id === 'DM04');
       if (emiSlot !== -1 && hasDebirun && ai.hand.length >= 3) {
@@ -16102,8 +16188,8 @@ function aiPlayBattlePhase(slotIndex) {
     return;
   }
 
-  // 🧠 ระดับ HARD: เลือกลำดับยูนิตที่จะโจมตีอย่างมีกลยุทธ์ แทนการไล่ช่อง 0 -> 1 -> 2 เสมอ
-  if (diff === 'HARD') {
+  // 🧠 ระดับ HARD / หอคอยบอส (ชั้น 4-9): เลือกลำดับยูนิตที่จะโจมตีอย่างมีกลยุทธ์ แทนการไล่ช่อง 0 -> 1 -> 2 เสมอ
+  if (smartBattle) {
     const readySlots = [];
     for (let s = 0; s < 3; s++) {
       const m = ai.board[s];
@@ -16144,11 +16230,11 @@ function aiPlayBattlePhase(slotIndex) {
   const monster = ai.board[slotIndex];
   const check = canContestantAttack(ai, monster);
   if (!check.allowed || (monster && monster.id === 'NM05')) {
-    aiPlayBattlePhase(diff === 'HARD' ? 0 : slotIndex + 1);
+    aiPlayBattlePhase(smartBattle ? 0 : slotIndex + 1);
     return;
   }
 
-  const nextStepSlot = (diff === 'HARD') ? 0 : (slotIndex + 1);
+  const nextStepSlot = smartBattle ? 0 : (slotIndex + 1);
   const aiPower = getEffectivePower(monster, ai);
   const playerHasTsururu = player.board.some(m => m !== null && m.id === 'DM05');
   const playerHasUnknown = player.board.some(m => m !== null && (m.id === 'KL10' || (m.name && m.name.includes('THE UNKNOWN'))));
@@ -16162,8 +16248,8 @@ function aiPlayBattlePhase(slotIndex) {
   const effectiveBlockerCount = isUnblockableBank ? 0 : (isNurseAttacker ? (playerStandBlockers.length >= 2 ? 1 : 0) : playerStandBlockers.length);
 
   // 🎯 1. เช็ก Lethal (ปิดเกมตบหน้าลีดเดอร์ผู้เล่นจน HP = 0 ทันที!)
-  if (!playerHasUnknown && diff === 'HARD') {
-    if (effectiveBlockerCount === 0 && player.leader.hp <= 1) {
+  if (!playerHasUnknown && smartBattle) {
+    if (effectiveBlockerCount === 0 && (player.leader.hp <= 1 || (bossTier >= 3 && aiReadyAttackersCount >= player.leader.hp))) {
       executeAttack(ai, player, slotIndex, 'leader', null, () => {
         setTimeout(() => aiPlayBattlePhase(nextStepSlot), 1150);
       });
@@ -16188,7 +16274,7 @@ function aiPlayBattlePhase(slotIndex) {
   let bestTargetSlot = -1;
   let bestTargetScore = -1;
 
-  if (diff !== 'EASY') {
+  if (diff !== 'EASY' || bossTier >= 1) {
     player.board.forEach((m, idx) => {
       if (m && m.id !== 'NM05') {
         if (m.id === 'DM03' && playerHasTsururu) return;
@@ -16197,14 +16283,14 @@ function aiPlayBattlePhase(slotIndex) {
 
         // ตรวจสอบว่า AI ชนะการต่อสู้นี้หรือไม่ (รวมสกิล เบลเซบับ บาปตะกละ ที่ชนะเมื่อพลังเท่ากัน)
         const canWinCleanly = (effAiPwr > pPower) || (effAiPwr === pPower && monster.beelzebubBuffThisTurn && !m.beelzebubBuffThisTurn);
-        // ในระดับ HARD: หากตัวยืนของผู้เล่นเป็นภัยคุกคามสูง (พลัง >= 3 หรือเป็นคีย์การ์ดสำคัญ) และเรามีตัวตีเท่ากัน ให้ยอมแลก 1-1 ได้ถ้าคุ้ม
-        const isHighThreat = pPower >= 3 || ['BT01_08', 'BT01_09', 'BT01_10', 'BT02_04', 'BT02_09', 'BT02_10', 'KL10', 'RD04', 'RD05', 'RD06'].includes(m.id);
-        const canTradeWorthwhile = (diff === 'HARD' && effAiPwr === pPower && isHighThreat && !m.indestructibleUntilNextTurn && !m.protectedOnce && !(m.oatShieldAvailable && !m.oatShieldUsedThisTurn));
+        // ในระดับ HARD / บอสหอคอยชั้น 4+: หากตัวยืนของผู้เล่นเป็นภัยคุกคามสูง และเรามีตัวตีเท่ากัน ให้ยอมแลก 1-1 ได้ถ้าคุ้ม
+        const isHighThreat = pPower >= 3 || ['BT01_08', 'BT01_09', 'BT01_10', 'BT02_04', 'BT02_09', 'BT02_10', 'BT03_04', 'BT03_10', 'KL10', 'RD04', 'RD05', 'RD06'].includes(m.id);
+        const canTradeWorthwhile = (smartBattle && effAiPwr === pPower && isHighThreat && !m.indestructibleUntilNextTurn && !m.protectedOnce && !(m.oatShieldAvailable && !m.oatShieldUsedThisTurn));
 
         if (canWinCleanly || canTradeWorthwhile) {
           let targetScore = pPower * 10;
           if (canWinCleanly) targetScore += 50;
-          if (diff === 'HARD') {
+          if (smartBattle) {
             if (m.state === 'Stand') targetScore += 12; // ตัดตัวบล็อกที่ Stand อยู่ของผู้เล่น
             if (isHighThreat) targetScore += 25;
             if (m.indestructibleUntilNextTurn || m.protectedOnce || (m.oatShieldAvailable && !m.oatShieldUsedThisTurn)) {

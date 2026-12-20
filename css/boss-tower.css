@@ -3,25 +3,66 @@
    หอคอยท้าดวลบอส 9 ชั้น · แผนที่ชั้นบอส · แบนเนอร์เปิดตัว · หน้าสรุปผลบอส
    ============================================================================ */
 
-/* ป้ายจำนวนชั้นที่พิชิตบนเมนูล็อบบี้ */
-.bt-nav-badge {
+/* การ์ดโหมดหอคอยบอสในหน้าต่าง "เลือกโหมดการเล่น" */
+.lb-mode-tower {
+  grid-column: 1 / -1;
+  min-height: 118px !important;
+  padding: 18px 20px 18px 82px !important;
+  justify-content: center !important;
+  background:
+    radial-gradient(ellipse 65% 80% at 90% 15%, rgba(250, 204, 21, 0.2), transparent 62%),
+    linear-gradient(135deg, #4b1535 0%, #26123a 55%, #121633 100%) !important;
+  border-color: rgba(243, 201, 105, 0.42) !important;
+}
+.lb-mode-tower .lb-mode-icon {
+  top: 50%;
+  left: 18px;
+  transform: translateY(-50%);
+  color: #fde047;
+}
+.bt-mode-badge {
+  position: absolute;
+  top: 14px;
+  right: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 18px;
-  padding: 0 6px;
-  margin-left: 2px;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
-  background: rgba(243, 201, 105, 0.16);
-  border: 1px solid rgba(243, 201, 105, 0.45);
+  background: rgba(10, 12, 28, 0.72);
+  border: 1px solid rgba(253, 224, 71, 0.55);
   color: #fde047;
-  font: 700 10.5px/1 var(--font-display, 'Kanit', sans-serif);
+  font: 800 12px/1 var(--font-display, 'Kanit', sans-serif);
 }
-.bt-nav-badge.is-crown {
+.bt-mode-badge.is-crown {
   background: linear-gradient(135deg, #fde047, #f59e0b);
   color: #1c1200;
   border-color: #fff3b0;
+}
+.bt-deck-tier-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bt-tier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  color: #dbe2ff;
+}
+.bt-tier-chip.is-ai {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.4);
+  color: #fecdd3;
 }
 
 /* Modal หลักหอคอยบอส */

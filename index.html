@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
   <link rel="stylesheet" href="css/shop.css?v=20261220j">
   <link rel="stylesheet" href="css/pack-open.css?v=20261220j">
-  <link rel="stylesheet" href="css/boss-tower.css?v=20261220k">
+  <link rel="stylesheet" href="css/boss-tower.css?v=20261220l">
   <link rel="stylesheet" href="css/collection.css?v=20261220f">
   <link rel="stylesheet" href="css/deck-themes.css?v=20261220b">
   <link rel="stylesheet" href="css/quests.css">
@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261220k">
+  <link rel="stylesheet" href="css/mobile.css?v=20261220l">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -93,11 +93,6 @@
     </div>
 
     <nav class="lb-menu" aria-label="เมนู">
-      <button type="button" id="nav-tower" class="lb-menu-item">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M9 21V9l3-5 3 5v12M7 11h10M10 15h4"/></svg>
-        <span>หอคอยบอส</span>
-        <span id="nav-tower-badge" class="bt-nav-badge">0/9</span>
-      </button>
       <a href="#" id="nav-shop" class="lb-menu-item">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span>ร้านค้า</span>
@@ -174,6 +169,13 @@
           <svg class="lb-mode-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 8l18 18M26 26l-4 4M22 30l-6 6M12 32l4 4M40 8L22 26M22 26l4 4M26 30l6 6M36 32l-4 4M8 8h6v6M40 8h-6v6"/></svg>
           <span class="lb-mode-title">ดวลกับเพื่อน</span>
           <span class="lb-mode-desc">สร้างห้อง แล้วส่งรหัสให้เพื่อน</span>
+          <i class="lb-mode-shine" aria-hidden="true"></i><i class="lb-mode-ring" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="lb-mode lb-mode-tower" id="btn-lobby-tower">
+          <svg class="lb-mode-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M16 40h16M18 40V18l6-10 6 10v22M14 22h20M21 29h6M24 8v4"/></svg>
+          <span class="bt-mode-badge" id="nav-tower-badge">0/9</span>
+          <span class="lb-mode-title">🗼 หอคอยท้าดวลบอส</span>
+          <span class="lb-mode-desc">ตะลุยบอส 9 ชั้น · เด็คจัดเต็มตามระดับ + สมอง AI พิเศษ · รับโบนัสเคลียร์ครั้งแรก</span>
           <i class="lb-mode-shine" aria-hidden="true"></i><i class="lb-mode-ring" aria-hidden="true"></i>
         </button>
       </div>
@@ -1142,7 +1144,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261220j"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261220i"></script>
+  <script src="js/game.js?v=20261220l"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1179,7 +1181,7 @@
   <script src="js/howto-motion.js"></script>
   <script src="js/tutorial-coach.js"></script>
   <script src="js/quests.js"></script>
-  <script src="js/boss-tower.js?v=20261220k"></script>
+  <script src="js/boss-tower.js?v=20261220l"></script>
   <script src="js/mobile.js"></script>
 </body>
 </html>
