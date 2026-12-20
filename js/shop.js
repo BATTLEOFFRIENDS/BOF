@@ -638,7 +638,7 @@
       price: 0,
       rarity: 'N',
       styleId: 'default',
-      previewBg: 'linear-gradient(135deg, #0f172a, #1e293b)'
+      previewBg: "url('images/mats/mt_default.jpg?v=20261220b') center / cover no-repeat"
     },
     {
       id: 'mt_crimson',
@@ -682,7 +682,7 @@
       price: 1200,
       rarity: 'SR',
       styleId: 'sanctuary',
-      previewBg: "url('images/mats/mt_sanctuary.jpg') center / cover no-repeat"
+      previewBg: "url('images/mats/mt_sanctuary.jpg?v=20261220b') center / cover no-repeat"
     },
     {
       id: 'mt_cyber',
@@ -704,7 +704,7 @@
       price: 1100,
       rarity: 'SR',
       styleId: 'sakura',
-      previewBg: "url('images/mats/mt_sakura.jpg') center / cover no-repeat"
+      previewBg: "url('images/mats/mt_sakura.jpg?v=20261220b') center / cover no-repeat"
     },
     {
       id: 'mt_inferno',

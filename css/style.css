@@ -3523,11 +3523,7 @@ html[data-card-back="cosmic"] .player-mat-half .deck-packet {
 #bof-game-arena[data-arena-theme="sanctuary"] .mat-half.player-mat-half {
   --arena-c: #fde047;
   --arena-rgb: 253, 224, 71;
-  background: radial-gradient(86% 74% at 50% 48%, rgba(18, 14, 6, 0.38) 0%, rgba(10, 8, 4, 0.8) 100%), url('../images/mats/mt_sanctuary.jpg') center / cover no-repeat !important;
-}
-#bof-game-arena[data-arena-theme="sanctuary"] .mat-half.player-mat-half .slot {
-  background: linear-gradient(180deg, rgba(12, 16, 34, 0.76), rgba(8, 10, 24, 0.86)) !important;
-  color: rgba(254, 243, 199, 0.9);
+  background: radial-gradient(88% 76% at 50% 48%, rgba(10, 14, 30, 0.14) 0%, rgba(6, 10, 22, 0.72) 100%), url('../images/mats/mt_sanctuary.jpg?v=20261220b') center / cover no-repeat !important;
 }
 
 #bof-game-arena[data-arena-theme="cyber"] .mat-half.player-mat-half {
@@ -3539,7 +3535,7 @@ html[data-card-back="cosmic"] .player-mat-half .deck-packet {
 #bof-game-arena[data-arena-theme="sakura"] .mat-half.player-mat-half {
   --arena-c: #f472b6;
   --arena-rgb: 244, 114, 182;
-  background: radial-gradient(78% 72% at 50% 48%, rgba(28, 8, 22, 0.14) 0%, rgba(16, 4, 14, 0.88) 100%), url('../images/mats/mt_sakura.jpg') center / cover no-repeat !important;
+  background: radial-gradient(88% 76% at 50% 48%, rgba(24, 8, 22, 0.14) 0%, rgba(14, 4, 14, 0.74) 100%), url('../images/mats/mt_sakura.jpg?v=20261220b') center / cover no-repeat !important;
 }
 
 #bof-game-arena[data-arena-theme="inferno"] .mat-half.player-mat-half {

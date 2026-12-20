@@ -65,19 +65,9 @@
   border-color: rgba(56, 189, 248, .62);
   box-shadow: inset 0 0 48px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(186, 230, 253, 0.16);
 }
-.deck-mat-fx[data-kind="rangdao"] .constellation {
-  animation: rangdao-pulse 4s ease-in-out infinite alternate;
-}
-.deck-mat-fx[data-kind="rangdao"] .c2 {
-  animation-delay: 2s;
-}
-@keyframes rangdao-pulse {
-  0% { opacity: 0.35; }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.8)); }
-}
 :where(.mat-half[data-mat="rangdao"]) .slot {
-  border-color: rgba(56, 189, 248, .45);
-  background: rgba(14, 22, 54, .75);
+  border-color: rgba(56, 189, 248, .48);
+  background: rgba(14, 22, 54, .78);
 }
 :where(.mat-half[data-mat="rangdao"]) .slot:hover {
   border-color: rgba(168, 85, 247, .7);
@@ -95,23 +85,9 @@
   border-color: rgba(239, 68, 68, .62);
   box-shadow: inset 0 0 50px rgba(220, 38, 38, 0.24), inset 0 1px 0 rgba(254, 202, 202, 0.12);
 }
-.deck-mat-fx[data-kind="killer"] .killer-claw {
-  animation: killer-claw-pulse 3.5s ease-in-out infinite alternate;
-}
-.deck-mat-fx[data-kind="killer"] .killer-slash {
-  animation: killer-slash-flicker 4s ease-in-out infinite alternate;
-}
-@keyframes killer-claw-pulse {
-  0% { opacity: 0.35; transform: scale(0.97); }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.85)); transform: scale(1.02); }
-}
-@keyframes killer-slash-flicker {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.75; filter: drop-shadow(0 0 6px #ef4444); }
-}
 :where(.mat-half[data-mat="killer"]) .slot {
-  border-color: rgba(220, 38, 38, .5);
-  background: rgba(35, 5, 10, .75);
+  border-color: rgba(220, 38, 38, .52);
+  background: rgba(35, 5, 10, .78);
 }
 :where(.mat-half[data-mat="killer"]) .slot:hover {
   border-color: rgba(239, 68, 68, .8);
@@ -129,23 +105,9 @@
   border-color: rgba(244, 114, 182, .62);
   box-shadow: inset 0 0 46px rgba(244, 114, 182, 0.22), inset 0 1px 0 rgba(251, 207, 232, 0.18);
 }
-.deck-mat-fx[data-kind="madoka"] .magic-circle {
-  animation: madoka-spin 25s linear infinite;
-  transform-origin: 500px 150px;
-}
-.deck-mat-fx[data-kind="madoka"] .madoka-ribbon {
-  animation: madoka-glow 3.5s ease-in-out infinite alternate;
-}
-@keyframes madoka-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes madoka-glow {
-  0% { opacity: 0.3; }
-  100% { opacity: 0.8; filter: drop-shadow(0 0 7px #f472b6); }
-}
 :where(.mat-half[data-mat="madoka"]) .slot {
-  border-color: rgba(244, 114, 182, .5);
-  background: rgba(38, 12, 32, .75);
+  border-color: rgba(244, 114, 182, .52);
+  background: rgba(38, 12, 32, .78);
 }
 :where(.mat-half[data-mat="madoka"]) .slot:hover {
   border-color: rgba(236, 72, 153, .8);
@@ -162,20 +124,6 @@
     url('../images/mats/demon.webp') center 45% / cover no-repeat;
   border-color: rgba(192, 132, 252, .6);
   box-shadow: inset 0 0 46px rgba(192, 132, 252, 0.22), inset 0 1px 0 rgba(233, 213, 255, 0.14);
-}
-.deck-mat-fx[data-kind="demon"] .demon-seal {
-  animation: demon-pulse 5s ease-in-out infinite alternate;
-}
-.deck-mat-fx[data-kind="demon"] .demon-fire {
-  animation: demon-flicker 3s ease-in-out infinite alternate;
-}
-@keyframes demon-pulse {
-  0% { opacity: 0.4; }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 8px rgba(192, 132, 252, 0.8)); }
-}
-@keyframes demon-flicker {
-  0% { opacity: 0.3; transform: scaleY(0.9); }
-  100% { opacity: 0.75; transform: scaleY(1.05); filter: drop-shadow(0 0 6px #dc2626); }
 }
 :where(.mat-half[data-mat="demon"]) .slot {
   border-color: rgba(192, 132, 252, .52);
@@ -197,13 +145,6 @@
   border-color: rgba(245, 158, 11, .62);
   box-shadow: inset 0 0 46px rgba(240, 163, 71, 0.22), inset 0 1px 0 rgba(254, 243, 199, 0.16);
 }
-.deck-mat-fx[data-kind="nuea"] .nuea-blade {
-  animation: nuea-glow 3.5s ease-in-out infinite alternate;
-}
-@keyframes nuea-glow {
-  0% { opacity: 0.35; }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 8px #f59e0b); }
-}
 :where(.mat-half[data-mat="nuea"]) .slot {
   border-color: rgba(240, 163, 71, .56);
   background: rgba(34, 17, 6, .8);
@@ -224,13 +165,6 @@
   border-color: rgba(163, 230, 53, .6);
   box-shadow: inset 0 0 46px rgba(163, 230, 53, 0.2), inset 0 1px 0 rgba(217, 249, 157, 0.15);
 }
-.deck-mat-fx[data-kind="dino"] .dino-helix {
-  animation: dino-pulse 4s ease-in-out infinite alternate;
-}
-@keyframes dino-pulse {
-  0% { opacity: 0.35; }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 6px #a3e635); }
-}
 :where(.mat-half[data-mat="dino"]) .slot {
   border-color: rgba(163, 230, 53, .54);
   background: rgba(18, 28, 6, .8);
@@ -250,14 +184,6 @@
     url('../images/mats/oat.webp') center 46% / cover no-repeat;
   border-color: rgba(251, 146, 60, .62);
   box-shadow: inset 0 0 46px rgba(251, 146, 60, 0.22), inset 0 1px 0 rgba(254, 215, 170, 0.16);
-}
-.deck-mat-fx[data-kind="oat"] line,
-.deck-mat-fx[data-kind="oat"] polygon {
-  animation: oat-burst 2.8s ease-in-out infinite alternate;
-}
-@keyframes oat-burst {
-  0% { opacity: 0.35; transform: scale(0.96); }
-  100% { opacity: 0.85; filter: drop-shadow(0 0 8px #fb923c); transform: scale(1.04); }
 }
 :where(.mat-half[data-mat="oat"]) .slot {
   border-color: rgba(251, 146, 60, .56);
