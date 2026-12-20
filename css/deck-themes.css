@@ -158,10 +158,8 @@
 /* ---------- สนามปีศาจ (L05): วงแหวนเปลวเพลิงนรก ---------- */
 #bof-game-arena .mat-half[data-mat="demon"] {
   background:
-    radial-gradient(ellipse at 50% 96%, rgba(192, 132, 252, 0.28) 0%, transparent 62%),
-    radial-gradient(circle at 20% 80%, rgba(220, 38, 38, 0.22) 0%, transparent 44%),
-    radial-gradient(circle at 80% 80%, rgba(220, 38, 38, 0.22) 0%, transparent 44%),
-    linear-gradient(180deg, rgba(32, 7, 42, .9), rgba(14, 2, 22, .96));
+    radial-gradient(85% 75% at 50% 48%, rgba(20, 4, 28, .3) 0%, rgba(10, 2, 16, .82) 100%),
+    url('../images/mats/demon.webp') center 45% / cover no-repeat;
   border-color: rgba(192, 132, 252, .6);
   box-shadow: inset 0 0 46px rgba(192, 132, 252, 0.22), inset 0 1px 0 rgba(233, 213, 255, 0.14);
 }
@@ -180,8 +178,8 @@
   100% { opacity: 0.75; transform: scaleY(1.05); filter: drop-shadow(0 0 6px #dc2626); }
 }
 :where(.mat-half[data-mat="demon"]) .slot {
-  border-color: rgba(192, 132, 252, .45);
-  background: rgba(30, 8, 42, .75);
+  border-color: rgba(192, 132, 252, .52);
+  background: rgba(24, 6, 36, .78);
 }
 :where(.mat-half[data-mat="demon"]) .slot:hover {
   border-color: rgba(220, 38, 38, .75);
@@ -194,10 +192,8 @@
 /* ---------- สนามขุนเหนือ (L02): คมดาบพยัคฆ์ทอง ---------- */
 #bof-game-arena .mat-half[data-mat="nuea"] {
   background:
-    radial-gradient(ellipse at 50% 95%, rgba(245, 158, 11, 0.3) 0%, transparent 62%),
-    radial-gradient(circle at 20% 25%, rgba(251, 191, 36, 0.2) 0%, transparent 45%),
-    radial-gradient(circle at 80% 25%, rgba(180, 83, 9, 0.24) 0%, transparent 45%),
-    linear-gradient(180deg, rgba(40, 21, 7, .9), rgba(18, 9, 3, .96));
+    radial-gradient(85% 75% at 50% 48%, rgba(28, 14, 4, .4) 0%, rgba(14, 7, 2, .86) 100%),
+    url('../images/mats/nuea.webp') center 48% / cover no-repeat;
   border-color: rgba(245, 158, 11, .62);
   box-shadow: inset 0 0 46px rgba(240, 163, 71, 0.22), inset 0 1px 0 rgba(254, 243, 199, 0.16);
 }
@@ -209,8 +205,8 @@
   100% { opacity: 0.85; filter: drop-shadow(0 0 8px #f59e0b); }
 }
 :where(.mat-half[data-mat="nuea"]) .slot {
-  border-color: rgba(240, 163, 71, .45);
-  background: rgba(42, 22, 8, .75);
+  border-color: rgba(240, 163, 71, .56);
+  background: rgba(34, 17, 6, .8);
 }
 :where(.mat-half[data-mat="nuea"]) .slot:hover {
   border-color: rgba(251, 191, 36, .8);
@@ -223,10 +219,8 @@
 /* ---------- สนามไดโน (L04): ห้องทดลองฟอสซิลอำพัน ---------- */
 #bof-game-arena .mat-half[data-mat="dino"] {
   background:
-    radial-gradient(ellipse at 50% 95%, rgba(163, 230, 53, 0.26) 0%, transparent 62%),
-    radial-gradient(circle at 22% 24%, rgba(234, 179, 8, 0.2) 0%, transparent 45%),
-    radial-gradient(circle at 78% 28%, rgba(34, 197, 94, 0.2) 0%, transparent 45%),
-    linear-gradient(180deg, rgba(24, 36, 8, .9), rgba(10, 18, 3, .96));
+    radial-gradient(85% 75% at 50% 48%, rgba(12, 22, 6, .34) 0%, rgba(6, 12, 3, .84) 100%),
+    url('../images/mats/dino.webp') center 45% / cover no-repeat;
   border-color: rgba(163, 230, 53, .6);
   box-shadow: inset 0 0 46px rgba(163, 230, 53, 0.2), inset 0 1px 0 rgba(217, 249, 157, 0.15);
 }
@@ -238,8 +232,8 @@
   100% { opacity: 0.85; filter: drop-shadow(0 0 6px #a3e635); }
 }
 :where(.mat-half[data-mat="dino"]) .slot {
-  border-color: rgba(163, 230, 53, .45);
-  background: rgba(26, 38, 8, .75);
+  border-color: rgba(163, 230, 53, .54);
+  background: rgba(18, 28, 6, .8);
 }
 :where(.mat-half[data-mat="dino"]) .slot:hover {
   border-color: rgba(190, 242, 100, .8);
@@ -252,10 +246,8 @@
 /* ---------- สนามไอโอ๊ต (L06): แอคชั่นคอมิกป๊อป ---------- */
 #bof-game-arena .mat-half[data-mat="oat"] {
   background:
-    radial-gradient(ellipse at 50% 95%, rgba(251, 146, 60, 0.3) 0%, transparent 62%),
-    radial-gradient(circle at 20% 25%, rgba(244, 63, 94, 0.22) 0%, transparent 46%),
-    radial-gradient(circle at 80% 25%, rgba(251, 191, 36, 0.22) 0%, transparent 46%),
-    linear-gradient(180deg, rgba(42, 16, 8, .9), rgba(20, 7, 3, .96));
+    radial-gradient(85% 75% at 50% 48%, rgba(28, 10, 4, .42) 0%, rgba(14, 5, 2, .86) 100%),
+    url('../images/mats/oat.webp') center 46% / cover no-repeat;
   border-color: rgba(251, 146, 60, .62);
   box-shadow: inset 0 0 46px rgba(251, 146, 60, 0.22), inset 0 1px 0 rgba(254, 215, 170, 0.16);
 }
@@ -268,8 +260,8 @@
   100% { opacity: 0.85; filter: drop-shadow(0 0 8px #fb923c); transform: scale(1.04); }
 }
 :where(.mat-half[data-mat="oat"]) .slot {
-  border-color: rgba(251, 146, 60, .45);
-  background: rgba(44, 18, 8, .75);
+  border-color: rgba(251, 146, 60, .56);
+  background: rgba(34, 13, 6, .82);
 }
 :where(.mat-half[data-mat="oat"]) .slot:hover {
   border-color: rgba(253, 186, 116, .8);
