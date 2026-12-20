@@ -91,8 +91,10 @@
   function play(stage, o) {
     if (!stage || reduced()) return Promise.resolve();
     const top = ORDER.includes(o.top) ? o.top : 'N', x10 = o.count >= 10;
+    const doPackFakeout = top === 'SSR' && (o.fakeout === true || (o.fakeout !== false && Math.random() < 0.35));
+    const tearTop = doPackFakeout ? 'SR' : top;
     const deckRgb = hexRgb(o.color);
-    const ladder = ORDER.slice(0, ORDER.indexOf(top) + 1);
+    const ladder = ORDER.slice(0, ORDER.indexOf(tearTop) + 1);
     const tearColor = p => { if (ladder.length === 1) return RAR.N.rgb; const f = Math.min(.999, p) * (ladder.length - 1), i = Math.floor(f); return mix(RAR[ladder[i]].rgb, RAR[ladder[Math.min(ladder.length - 1, i + 1)]].rgb, Math.min(1, (f - i) * 2.2)); };
     const timers = new Set(), tweens = [];
     let skipped = false, resolveSkip;
@@ -103,7 +105,7 @@
     const root = document.createElement('div');
     root.className = 'pko';
     root.style.setProperty('--deck', o.color); root.style.setProperty('--deck-rgb', deckRgb);
-    root.style.setProperty('--rar-rgb', RAR[top].rgb);
+    root.style.setProperty('--rar-rgb', RAR[tearTop].rgb);
     root.innerHTML = '<div class="pko-bg"></div><div class="pko-scene"></div><canvas class="pko-light" aria-hidden="true"></canvas><div class="pko-fx"></div><div class="pko-hint" aria-live="polite"></div><button type="button" class="pko-skip">ข้าม ›</button>';
     stage.innerHTML = ''; stage.appendChild(root);
     stage.className = 'bof-pack-anim-stage is-playing'; stage.style.display = 'flex';
@@ -114,12 +116,13 @@
     const shake = (amt = 8, dur = .3) => gsap.fromTo(scene, { x: 0, y: 0 }, { duration: dur, ease: 'none', keyframes: [...Array(6)].map((_, i) => ({ x: rnd(-amt, amt) * (1 - i / 6), y: rnd(-amt, amt) * (1 - i / 6) })).concat([{ x: 0, y: 0 }]) });
     const burst = (x, y, opt) => { if (!skipped && window.BOFParticles) BOFParticles.burst(fx, x, y, opt); };
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const POUCH = (badge = false) => `<div class="pouch">
+    const POUCH = (badge = false, primary = false) => `<div class="pouch">
+      ${primary ? '<div class="pz-aura"></div>' : ''}
       <div class="pz-stack">${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<i style="--k:${k}"></i>`).join('')}</div>
       <div class="pz-front">
         <div class="pz-body"><div class="pz-clip"><div class="pz-art"><img src="${esc(o.image)}" alt=""></div><div class="pz-emboss"></div><div class="pz-title">${esc(o.short)}</div><div class="pz-brand">BOF<small>CARD PACK · ${o.perPack || 5}</small></div><div class="pz-pillow"></div><div class="pz-sheen"></div></div><div class="pz-mouth"></div><div class="pz-ml"></div><div class="pz-mr"></div></div>
         <div class="pz-top"><div class="pz-tab">TEAR ›</div><div class="pz-no">BOF</div><div class="pz-dots"></div><div class="pz-sheen"></div></div>
-        <div class="pz-notch"></div><div class="pz-seam"></div>
+        <div class="pz-notch"></div><div class="pz-seam"></div>${primary ? '<div class="pz-tear-guide" aria-hidden="true"><span>→</span></div>' : ''}
       </div>${badge ? '<div class="x10">×10</div>' : ''}</div>`;
 
     const listeners = [];
@@ -138,6 +141,7 @@
     // ---------- ฉีกซอง ----------
     async function tear(wrap) {
       const pouch = wrap.querySelector('.pouch'), topEl = pouch.querySelector('.pz-top'), seam = pouch.querySelector('.pz-seam'), body = pouch.querySelector('.pz-body');
+      const aura = pouch.querySelector('.pz-aura'), guide = pouch.querySelector('.pz-tear-guide');
       on(root, 'pointermove', e => {
         const r = pouch.getBoundingClientRect();
         const dx = Math.max(-0.8, Math.min(0.8, (e.clientX - (r.left + r.width / 2)) / (r.width || 1)));
@@ -147,17 +151,32 @@
       });
       tweens.push(gsap.to(pouch, { y: -8, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' }));
       hint.textContent = 'ลากหรือแตะแถบด้านบนเพื่อฉีกซอง ›'; hint.classList.add('on');
-      await step(wait(500));
-      const lp = LIGHT[top], L = Light.start({ mouth: body, p: 0, power: 0, rgb: RAR.N.rgb, L: lp.L, n: lp.n });
-      let p = 0, lastSpark = 0, stageIdx = 0, drag = false, startX = 0, moved = false, autoTearing = false, r = null;
+      await step(wait(420));
+      const lp = LIGHT[tearTop], L = Light.start({ mouth: body, p: 0, power: 0, rgb: RAR.N.rgb, L: lp.L, n: lp.n });
+      let p = 0, lastSpark = 0, lastAudio = 0, stageIdx = 0, drag = false, startX = 0, moved = false, autoTearing = false, r = null;
       const setP = v => {
-        p = Math.max(p, Math.min(1, v)); L.p = p; L.power = .3 + .4 * p; L.rgb = tearColor(p);
-        seam.style.width = (p * 100) + '%'; seam.style.boxShadow = `0 0 6px 1px rgba(${L.rgb},.9)`;
+        p = Math.max(p, Math.min(1, v)); L.p = p; L.power = .3 + .42 * p; L.rgb = tearColor(p);
+        seam.style.width = (p * 100) + '%'; seam.style.boxShadow = `0 0 10px 2px rgba(${L.rgb},.95)`;
+        if (guide && p > 0.04) guide.style.opacity = '0';
+        if (aura) {
+          aura.style.setProperty('--aura-rgb', L.rgb);
+          aura.style.opacity = String(0.35 + p * 0.55);
+        }
         gsap.set(topEl, { rotation: -p * 7, y: -p * 6 });
         const si = Math.min(ladder.length - 1, Math.floor(p * (ladder.length - 1) + .45)), y0 = r.bottom - 4;
-        if (si > stageIdx) { stageIdx = si; bump(15 + si * 10); burst(r.left + r.width * p, y0, { count: 14, rings: 1, radius: 50, speed: 220, size: 11, color: RAR[ladder[si]].rgb, color2: '255, 255, 255' }); }
+        if (si > stageIdx) {
+          stageIdx = si; bump(15 + si * 10);
+          const tier = ladder[si];
+          if (aura && tier === 'SSR') aura.classList.add('is-ssr');
+          else if (aura && tier === 'SR') aura.classList.add('is-sr');
+          burst(r.left + r.width * p, y0, { count: 16, rings: 1, radius: 58, speed: 240, size: 11, color: RAR[tier].rgb, color2: '255, 255, 255' });
+        }
         const now = performance.now();
-        if (now - lastSpark > 60) { lastSpark = now; burst(r.left + r.width * p, y0, { count: 4, rings: 0, speed: 130, size: 7, life: .4, gravity: 260, color: L.rgb, color2: '255, 255, 255' }); }
+        if (now - lastAudio > 75 && p < 0.99) {
+          lastAudio = now;
+          if (window.BOF_AUDIO && window.BOF_AUDIO.playTearTick) window.BOF_AUDIO.playTearTick(p);
+        }
+        if (now - lastSpark > 55) { lastSpark = now; burst(r.left + r.width * p, y0, { count: 5, rings: 0, speed: 145, size: 7, life: .42, gravity: 260, color: L.rgb, color2: '255, 255, 255' }); }
       };
       // ลากหรือแตะแถบด้านบนเพื่อฉีกซอง (รองรับทั้งเมาส์ นิ้ว และคีย์บอร์ด)
       await step(new Promise(done => {
@@ -190,13 +209,41 @@
         on(root, 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoFinish(); } });
       }));
       hint.classList.remove('on'); tweens.forEach(t => t.kill());
+      if (guide) guide.remove();
       bump(30); shake(5, .22);
       gsap.to(topEl, { x: 170, y: -150, rotation: 38, opacity: 0, duration: .55, ease: 'power2.out' });
       seam.remove();
       gsap.to(body.querySelector('.pz-mouth'), { opacity: 1, duration: .25 });
-      burst(r.left + r.width / 2, r.bottom - 4, { count: 24, rings: 1, radius: 90, speed: 300, size: 11, color: RAR[top].rgb, color2: '255, 255, 255' });
-      gsap.to(L, { power: lp.pw, duration: .35, ease: 'power2.out' }); L.rgb = RAR[top].rgb;
+      burst(r.left + r.width / 2, r.bottom - 4, { count: 26, rings: 1, radius: 96, speed: 310, size: 11, color: RAR[tearTop].rgb, color2: '255, 255, 255' });
+      gsap.to(L, { power: lp.pw, duration: .35, ease: 'power2.out' }); L.rgb = RAR[tearTop].rgb;
       if (window.BOF_AUDIO && window.BOF_AUDIO.playPackOpen) window.BOF_AUDIO.playPackOpen();
+
+      // Fake-Out Climax (โอกาส ~35% เมื่อซองมีใบ SSR): แสงชมพู SR สั่นค้าง → ระเบิดอัปเกรดเป็นทองรุ้ง SSR!
+      if (doPackFakeout) {
+        await step(wait(260));
+        if (window.BOF_AUDIO && window.BOF_AUDIO.playFakeoutCharge) window.BOF_AUDIO.playFakeoutCharge();
+        const c = center(body);
+        gsap.to(wrap, { x: '+=4', y: '-=2', duration: .045, repeat: 10, yoyo: true, ease: 'none', clearProps: 'x,y' });
+        burst(c.x, c.r.top + 8, { count: 22, rings: 1, radius: 85, speed: 240, size: 10, color: RAR.SR.rgb, color2: '255, 255, 255' });
+        await step(wait(520));
+        root.style.setProperty('--rar-rgb', RAR.SSR.rgb);
+        L.rgb = RAR.SSR.rgb; L.L = LIGHT.SSR.L * 1.2;
+        gsap.to(L, { power: 1.2, duration: .28, ease: 'power2.out' });
+        if (aura) { aura.classList.remove('is-sr'); aura.classList.add('is-ssr'); aura.style.opacity = '1'; }
+        flashWhite(.42, .92); shake(11, .38); bump(45);
+        if (window.BOF_AUDIO && window.BOF_AUDIO.playSsr) window.BOF_AUDIO.playSsr();
+        const wave = el('pulse-ring big', fx); wave.style.setProperty('--c', RAR.SSR.rgb); gsap.set(wave, { left: c.x, top: c.r.top + 10 });
+        gsap.fromTo(wave, { scale: .2, opacity: 1 }, { scale: 6.2, opacity: 0, duration: .65, ease: 'power3.out', onComplete: () => wave.remove() });
+        burst(c.x, c.r.top + 8, { count: 44, rings: 2, radius: 170, speed: 460, size: 14, color: RAR.SSR.rgb, color2: '255, 255, 255' });
+        const stmp = el('ssr-stamp is-upgrade', fx, '⚡ SSR UPGRADE!!');
+        gsap.set(stmp, { left: c.x, top: c.r.top - 34, xPercent: -50, yPercent: -50 });
+        gsap.fromTo(stmp, { scale: 2.6, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -6, duration: .32, ease: 'back.out(2)' });
+        gsap.to(stmp, { opacity: 0, y: '-=18', duration: .35, delay: .52, onComplete: () => stmp.remove() });
+        await step(wait(680));
+      } else if (top === 'SSR') {
+        if (aura) { aura.classList.add('is-ssr'); aura.style.opacity = '1'; }
+        if (window.BOF_AUDIO && window.BOF_AUDIO.playSsr) window.BOF_AUDIO.playSsr();
+      }
       return { pouch, L };
     }
 
@@ -283,7 +330,7 @@
     }
 
     async function run() {
-      const wrap = el('pz-wrap', scene, '<div class="pz-ground"></div>' + POUCH(x10) + (x10 ? POUCH().repeat(9) : ''));
+      const wrap = el('pz-wrap', scene, '<div class="pz-ground"></div>' + POUCH(x10, true) + (x10 ? POUCH(false, false).repeat(9) : ''));
       const ghosts = [...wrap.querySelectorAll('.pouch')].slice(1);
       ghosts.forEach((gp, i) => { gp.style.zIndex = -1 - i; gsap.set(gp, { x: (i + 1) * 5, y: -(i + 1) * 6, z: -(i + 1) * 18, rotationZ: (i + 1) * 1.3 }); gp.querySelector('.pz-seam').remove(); });
       gsap.fromTo(wrap, { y: 60, opacity: 0, rotateZ: -6 }, { y: 0, opacity: 1, rotateZ: 0, duration: .6, ease: 'back.out(1.6)' });
@@ -309,27 +356,31 @@
   }
 
   // ---------- ไฟส่องตอนพลิกใบ SSR บนหน้าผลการเปิดซอง ----------
-  function ssrSpot(cardEl) {
+  function ssrSpot(cardEl, opts = {}) {
     if (!cardEl || reduced()) return Promise.resolve();
+    const label = opts.label || 'SSR!';
+    const isUpgrade = !!opts.isUpgrade;
     const c = center(cardEl);
-    const spot = document.createElement('div'); spot.className = 'pko-spot';
-    spot.innerHTML = '<div class="dim"></div><div class="rays"></div><div class="beam"></div>';
+    const spot = document.createElement('div'); spot.className = 'pko-spot' + (isUpgrade ? ' is-upgrade' : '');
+    spot.innerHTML = '<div class="dim"></div><div class="rays"></div><div class="spot-prism"></div><div class="beam"></div>';
     (cardEl.closest('dialog[open]') || document.body).appendChild(spot);
-    const dim = spot.querySelector('.dim'), rays = spot.querySelector('.rays'), beam = spot.querySelector('.beam');
-    gsap.fromTo(dim, { opacity: 0 }, { opacity: .55, duration: .25 });
-    gsap.set(rays, { left: c.x, top: c.y }); gsap.fromTo(rays, { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, rotation: 40, duration: 2.2, ease: 'none' });
+    const dim = spot.querySelector('.dim'), rays = spot.querySelector('.rays'), prism = spot.querySelector('.spot-prism'), beam = spot.querySelector('.beam');
+    gsap.fromTo(dim, { opacity: 0 }, { opacity: .58, duration: .24 });
+    gsap.set(rays, { left: c.x, top: c.y }); gsap.fromTo(rays, { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, rotation: 48, duration: 2.2, ease: 'none' });
+    gsap.set(prism, { left: c.x, top: c.y }); gsap.fromTo(prism, { opacity: 0, scale: .35 }, { opacity: .9, scale: 1.35, rotation: 160, duration: 1.5, ease: 'power2.out' });
     beam.style.left = c.x + 'px'; gsap.fromTo(beam, { scaleY: 0 }, { scaleY: 1, duration: .35, ease: 'power3.out' });
-    gsap.to(cardEl, { x: '+=3', duration: .04, repeat: 9, yoyo: true, ease: 'none', clearProps: 'x' });
+    gsap.to(cardEl, { x: '+=3', duration: .04, repeat: 8, yoyo: true, ease: 'none', clearProps: 'x' });
     return new Promise(res => setTimeout(() => {
-      const s = document.createElement('div'); s.className = 'ssr-stamp'; s.textContent = 'SSR!'; spot.appendChild(s);
-      gsap.set(s, { left: c.x, top: c.r.top - 30, xPercent: -50, yPercent: -50 });
-      gsap.fromTo(s, { scale: 3, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -6, duration: .3, ease: 'back.out(2)' });
+      const s = document.createElement('div'); s.className = 'ssr-stamp' + (isUpgrade ? ' is-upgrade' : ''); s.textContent = label; spot.appendChild(s);
+      const stampY = Math.max(72, c.r.top - 28);
+      gsap.set(s, { left: Math.max(120, Math.min(innerWidth - 120, c.x)), top: stampY, xPercent: -50, yPercent: -50 });
+      gsap.fromTo(s, { scale: 2.8, opacity: 0, rotation: -12 }, { scale: 1, opacity: 1, rotation: -6, duration: .32, ease: 'back.out(2)' });
       const f = document.createElement('div'); f.className = 'flash'; spot.appendChild(f);
-      gsap.fromTo(f, { opacity: .8 }, { opacity: 0, duration: .5 });
+      gsap.fromTo(f, { opacity: isUpgrade ? .9 : .78 }, { opacity: 0, duration: .5 });
       bump(40);
-      gsap.to(spot, { opacity: 0, duration: .6, delay: 1, onComplete: () => spot.remove() });
+      gsap.to(spot, { opacity: 0, duration: .6, delay: 1.05, onComplete: () => spot.remove() });
       res();
-    }, 520));
+    }, 460));
   }
 
   window.BOFPackOpen = { play, ssrSpot };

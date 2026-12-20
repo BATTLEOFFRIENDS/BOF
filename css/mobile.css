@@ -1237,3 +1237,53 @@ html.is-mobile .fsp-tag {
   padding: 1.5px 6px;
   top: -12px;
 }
+
+/* 15. มือถือ: หน้าต่างเปิดซอง v2 (ลากเปิดการ์ด + แถบปุ่มเปิดซ้ำ) */
+html.is-mobile .bof-reveal-box {
+  padding: 14px 10px 14px;
+  max-height: 92dvh;
+}
+html.is-mobile .rv-swipe-coach {
+  font-size: 11px;
+  padding: 4px 10px;
+  margin-top: 6px;
+}
+html.is-mobile .rv-combo-pill {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: 98px;
+  transform: translateX(-50%) scale(0.84);
+  font-size: 11.5px;
+  padding: 4px 12px;
+}
+html.is-mobile .rv-combo-pill.is-show {
+  transform: translateX(-50%) scale(1);
+}
+html.is-mobile #bof-reveal-cards .bof-flip-card:not(.is-flipped) {
+  touch-action: none;
+}
+html.is-mobile .rv-back-badge {
+  padding: 5px 8px;
+  border-radius: 10px;
+}
+html.is-mobile .rv-back-n {
+  font-size: 19px;
+}
+html.is-mobile .rv-back-badge small {
+  font-size: 9.5px;
+}
+html.is-mobile .rv-acts {
+  width: 100%;
+  gap: 6px;
+}
+html.is-mobile .rv-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  flex: 1 1 auto;
+}
+html.is-mobile .rv-reopen-cost {
+  font-size: 11px;
+  padding: 1px 6px;
+}

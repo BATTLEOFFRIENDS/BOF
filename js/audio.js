@@ -797,6 +797,111 @@
     osc.stop(now + 0.7);
   }
 
+  function playTearTick(progress = 0.5) {
+    if (!ready()) return;
+    const now = ctx.currentTime;
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    const rip = ctx.createBufferSource();
+    rip.buffer = makeNoiseBuffer(0.05, 0.35);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400 + p * 2600, now);
+    bp.Q.value = 1.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    rip.connect(bp); bp.connect(g); g.connect(sfxGain);
+    rip.start(now);
+
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300 + p * 460, now);
+    og.gain.setValueAtTime(0.045, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(og); og.connect(sfxGain);
+    osc.start(now); osc.stop(now + 0.06);
+  }
+
+  function playFakeoutCharge() {
+    if (!ready()) return;
+    const now = ctx.currentTime;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(175, now);
+    osc1.frequency.exponentialRampToValueAtTime(740, now + 0.5);
+    osc2.frequency.setValueAtTime(240, now);
+    osc2.frequency.exponentialRampToValueAtTime(980, now + 0.5);
+    g.gain.setValueAtTime(0.02, now);
+    g.gain.linearRampToValueAtTime(0.18, now + 0.42);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2200, now);
+    osc1.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(sfxGain);
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + 0.55); osc2.stop(now + 0.55);
+
+    const crackle = ctx.createBufferSource();
+    crackle.buffer = makeNoiseBuffer(0.45, 0.45);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1800, now);
+    bp.frequency.exponentialRampToValueAtTime(4200, now + 0.45);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.08, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    crackle.connect(bp); bp.connect(ng); ng.connect(sfxGain);
+    crackle.start(now);
+  }
+
+  function playCardSwipeFlip(comboIdx = 0, rarity = 'N') {
+    if (!ready()) return;
+    const now = ctx.currentTime;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+    const idx = Math.max(0, Math.min(scale.length - 1, Math.floor(comboIdx) || 0));
+    const base = scale[idx];
+
+    // Silky card flip swoosh
+    const whoosh = ctx.createBufferSource();
+    whoosh.buffer = makeNoiseBuffer(0.065, 0.35);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200, now);
+    bp.Q.value = 1.4;
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.09, now);
+    wg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    whoosh.connect(bp); bp.connect(wg); wg.connect(sfxGain);
+    whoosh.start(now);
+
+    const playNote = (f, dur, type, vol, delay = 0) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t = now + delay;
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(sfxGain);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    };
+
+    playNote(base, 0.22, 'triangle', 0.16, 0);
+    if (rarity === 'R') {
+      playNote(base * 1.25, 0.24, 'sine', 0.11, 0.035);
+    } else if (rarity === 'SR') {
+      playNote(base * 1.25, 0.28, 'triangle', 0.13, 0.035);
+      playNote(base * 1.5, 0.34, 'sine', 0.12, 0.08);
+    } else if (rarity === 'SSR') {
+      playSsr();
+    }
+  }
+
   function playSsr() {
     if (!ready()) return;
     const now = ctx.currentTime;
@@ -1040,6 +1145,9 @@
     playSkill,
     playDestroy,
     playPackOpen,
+    playTearTick,
+    playFakeoutCharge,
+    playCardSwipeFlip,
     playSsr,
     playVictory,
     playDefeat,

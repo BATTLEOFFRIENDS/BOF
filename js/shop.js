@@ -1066,12 +1066,17 @@
     renderShopContent();
     syncLobbyDecksForOwnership();
 
-    // เล่นแอนิเมชันวงเวทมิติพลังงาน แล้วเปิดหน้าต่างแสดงผลการเปิดซองขึ้นมากลางจอทันที!
+    // เล่นแอนิเมชันฉีกซองฟอยล์ แล้วเปิดหน้าต่างแสดงผลการเปิดซองขึ้นมากลางจอทันที!
     playPackOpeningAnimation(pack, packCount, highestRarity, () => {
       const modeLabel = packCount === 10
         ? `${pack.name} x10 ซอง (${totalCards} ใบ · ลด 10%)`
         : `${pack.name} x1 ซอง (${totalCards} ใบ)`;
-      showPackRevealStage(modeLabel, drawn);
+      showPackRevealStage(modeLabel, drawn, {
+        packId: pack.id,
+        packCount,
+        cost: totalCost,
+        packName: pack.name
+      });
     });
   }
 
@@ -1084,11 +1089,223 @@
     if (rarity === 'SSR' && window.BOFHaptic) window.BOFHaptic(30);
   }
 
-  /* ---------------- หน้าต่างผลการเปิดซอง: พลิกการ์ด · ใบซ้ำแตกเป็นชาร์ดแล้วบินเข้าตัวนับ ---------------- */
+  /* ---------------- หน้าต่างผลการเปิดซอง v2: ลากเปิดการ์ด · Fake-Out SSR · ใบซ้ำแตกเป็นชาร์ด ---------------- */
   const RARITY_TONE = { SSR: '#fde047', SR: '#ff8597', R: '#7cc0ff', N: '#cbd5e1' };
+  const RARITY_RGB = { SSR: '253, 224, 71', SR: '255, 133, 151', R: '124, 192, 255', N: '203, 213, 225' };
   const motionOK = () => typeof gsap !== 'undefined' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let revealShardTotal = 0;   // ชาร์ดที่นับขึ้นแล้วในหน้าต่างนี้ (ตัวเลขวิ่งไล่ไปหายอดจริง)
   let revealShardShown = { v: 0 };
+  let lastRevealPackMeta = null;
+  let revealComboHideTimer = null;
+  let revealSwipeSuppressUntil = 0;
+  let revealSwipeBound = false;
+
+  // เส้นแสงดาวตกตามนิ้ว/เมาส์ตอนลากปาดเปิดการ์ด (ทำงานเฉพาะตอนมีอนุภาค ไม่กิน CPU ตอนนิ่ง)
+  const RevealTrail = (() => {
+    let cv = null, g = null, raf = 0, dpr = 1;
+    const pts = [];
+    const sparks = [];
+
+    function ensureCanvas() {
+      if (!cv || !cv.isConnected) {
+        cv = document.getElementById('bof-reveal-fx-canvas');
+        g = cv ? cv.getContext('2d') : null;
+      }
+      if (!cv || !g) return false;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      return true;
+    }
+
+    function loop() {
+      if (!ensureCanvas()) { raf = 0; return; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      if (pts.length > 1) {
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          if (p1.life <= 0) continue;
+          g.beginPath();
+          g.moveTo(p0.x, p0.y);
+          g.lineTo(p1.x, p1.y);
+          g.strokeStyle = `rgba(${p1.rgb}, ${(p1.life * 0.44).toFixed(3)})`;
+          g.lineWidth = Math.max(2, p1.life * 17);
+          g.stroke();
+
+          g.beginPath();
+          g.moveTo(p0.x, p0.y);
+          g.lineTo(p1.x, p1.y);
+          g.strokeStyle = `rgba(255, 255, 255, ${(p1.life * 0.92).toFixed(3)})`;
+          g.lineWidth = Math.max(1, p1.life * 4.5);
+          g.stroke();
+        }
+      }
+      for (let i = pts.length - 1; i >= 0; i--) {
+        pts[i].life -= 0.068;
+        if (pts[i].life <= 0) pts.splice(i, 1);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vy += 0.09; s.life -= s.decay;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        g.beginPath();
+        g.arc(s.x, s.y, Math.max(0.5, s.r * s.life), 0, Math.PI * 2);
+        g.fillStyle = `rgba(${s.rgb}, ${s.life.toFixed(3)})`;
+        g.fill();
+      }
+
+      if (pts.length > 0 || sparks.length > 0) raf = requestAnimationFrame(loop);
+      else { raf = 0; g.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+    }
+
+    return {
+      push(x, y, rgb = '253, 224, 71') {
+        if (!motionOK() || !ensureCanvas()) return;
+        pts.push({ x, y, life: 1, rgb });
+        if (Math.random() < 0.5) {
+          sparks.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 2.4,
+            vy: (Math.random() - 0.5) * 2.4 - 0.5,
+            r: 1.5 + Math.random() * 2.2,
+            life: 0.92,
+            decay: 0.042,
+            rgb
+          });
+        }
+        if (!raf) raf = requestAnimationFrame(loop);
+      },
+      burst(x, y, rgb = '253, 224, 71', count = 12) {
+        if (!motionOK() || !ensureCanvas()) return;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = 1.6 + Math.random() * 3.8;
+          sparks.push({
+            x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.7,
+            r: 1.8 + Math.random() * 2.8, life: 1, decay: 0.025 + Math.random() * 0.02, rgb
+          });
+        }
+        if (!raf) raf = requestAnimationFrame(loop);
+      },
+      clear() {
+        pts.length = 0; sparks.length = 0;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (cv && g) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); }
+      }
+    };
+  })();
+
+  function showRevealCombo(count) {
+    const pill = document.getElementById('bof-reveal-combo');
+    if (!pill || count < 2) return;
+    pill.textContent = `✨ ลากเปิดต่อเนื่อง x${count}!`;
+    pill.classList.add('is-show');
+    clearTimeout(revealComboHideTimer);
+    revealComboHideTimer = setTimeout(() => pill.classList.remove('is-show'), 1150);
+  }
+
+  function hideRevealSwipeCoach() {
+    const coach = document.getElementById('bof-reveal-swipe-coach');
+    if (coach) coach.classList.add('is-hidden');
+  }
+
+  function updateRevealReopenBtn() {
+    const btn = document.getElementById('bof-reveal-reopen');
+    if (!btn) return;
+    if (!lastRevealPackMeta) {
+      btn.hidden = true;
+      return;
+    }
+    const { packCount, cost } = lastRevealPackMeta;
+    const canAfford = economy.coins >= cost;
+    btn.hidden = false;
+    btn.disabled = !canAfford;
+    btn.innerHTML = `${packCount === 10 ? '⚡ เปิดอีก 10 ซอง' : '🔄 เปิดอีก 1 ซอง'} <span class="rv-reopen-cost">${COIN_SVG}${cost.toLocaleString('th-TH')}</span>`;
+    btn.title = canAfford ? 'เปิดซองเดิมต่อทันที' : `เหรียญไม่พอ (ต้องการ ${cost.toLocaleString('th-TH')} 🪙)`;
+  }
+
+  function bindRevealSwipeEngine() {
+    if (revealSwipeBound) return;
+    const cardsBox = document.getElementById('bof-reveal-cards');
+    if (!cardsBox) return;
+    revealSwipeBound = true;
+
+    let active = false, pointerId = null, moved = false, lockScroll = false;
+    let startX = 0, startY = 0, lastX = 0, lastY = 0, combo = 0;
+
+    const hitFlip = (clientX, clientY, dir) => {
+      const target = document.elementFromPoint(clientX, clientY);
+      const cardEl = target ? target.closest('.bof-flip-card') : null;
+      if (!cardEl || !cardsBox.contains(cardEl)) return;
+      if (cardEl.classList.contains('is-flipped') || cardEl.classList.contains('is-upgrading')) return;
+      combo += 1;
+      showRevealCombo(combo);
+      hideRevealSwipeCoach();
+      const rarity = (cardEl._revealItem && cardEl._revealItem.card && cardEl._revealItem.card.rarity) || 'N';
+      RevealTrail.push(clientX, clientY, RARITY_RGB[rarity] || RARITY_RGB.N);
+      RevealTrail.burst(clientX, clientY, RARITY_RGB[rarity] || RARITY_RGB.N, rarity === 'N' ? 6 : 12);
+      flipRevealCard(cardEl, { dir, comboIdx: combo - 1 });
+    };
+
+    cardsBox.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const startCard = e.target.closest('.bof-flip-card');
+      const isUnflippedStart = startCard && !startCard.classList.contains('is-flipped') && !startCard.classList.contains('is-upgrading');
+      const noOverflow = cardsBox.scrollHeight <= cardsBox.clientHeight + 8;
+      // บนมือถือถ้าเริ่มแตะบนการ์ดที่เปิดแล้วและรายการเลื่อนได้ ให้เลื่อนดูการ์ดตามปกติ
+      if (!isUnflippedStart && !noOverflow && e.pointerType === 'touch') return;
+      active = true;
+      pointerId = e.pointerId;
+      moved = false;
+      lockScroll = !!(isUnflippedStart || noOverflow);
+      combo = 0;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+    });
+
+    cardsBox.addEventListener('touchmove', e => {
+      if (active && lockScroll && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('pointermove', e => {
+      if (!active || e.pointerId !== pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) < 12) return;
+
+      if (!moved) {
+        moved = true;
+        hitFlip(startX, startY, dx >= 0 ? 1 : -1);
+      }
+      const segDx = e.clientX - lastX;
+      const segDy = e.clientY - lastY;
+      const dir = segDx >= 0 ? 1 : -1;
+      const segDist = Math.hypot(segDx, segDy);
+      const steps = Math.max(1, Math.min(8, Math.ceil(segDist / 28)));
+      for (let s = 1; s <= steps; s++) {
+        hitFlip(lastX + (segDx * s) / steps, lastY + (segDy * s) / steps, dir);
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
+      RevealTrail.push(e.clientX, e.clientY, '253, 224, 71');
+    });
+
+    const endSwipe = e => {
+      if (!active || (e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+      if (moved) revealSwipeSuppressUntil = performance.now() + 95;
+      active = false;
+      pointerId = null;
+      lockScroll = false;
+    };
+    window.addEventListener('pointerup', endSwipe);
+    window.addEventListener('pointercancel', endSwipe);
+  }
 
   function bumpRevealShards(add) {
     revealShardTotal += add;
@@ -1167,36 +1384,103 @@
   function updateRevealFlipAllBtn() {
     const btn = document.getElementById('bof-reveal-flip-all');
     if (!btn) return;
-    const unflipped = document.querySelectorAll('#bof-reveal-cards .bof-flip-card:not(.is-flipped)').length;
+    const unflipped = document.querySelectorAll('#bof-reveal-cards .bof-flip-card:not(.is-flipped):not(.is-upgrading)').length;
     btn.disabled = unflipped === 0;
-    btn.textContent = unflipped === 0 ? 'เปิดครบแล้ว ✓' : 'พลิกทั้งหมด';
+    btn.textContent = unflipped === 0 ? 'เปิดครบแล้ว ✓' : `✨ พลิกทั้งหมด (${unflipped})`;
   }
 
-  function flipRevealCard(wrap) {
-    if (!wrap || wrap.classList.contains('is-flipped')) return false;
-    wrap.classList.add('is-flipped');
-    updateRevealFlipAllBtn();
+  function flipRevealCard(wrap, opts = {}) {
+    if (!wrap || wrap.classList.contains('is-flipped') || wrap.classList.contains('is-upgrading')) return false;
+    const dir = opts.dir === -1 ? -1 : 1;
+    const comboIdx = typeof opts.comboIdx === 'number' ? opts.comboIdx : 0;
     const item = wrap._revealItem;
-    if (window.BOF_AUDIO) window.BOF_AUDIO.playCardDraw();
-    if (item && item.card.rarity === 'SSR' && window.BOFPackOpen) window.BOFPackOpen.ssrSpot(wrap); // ไฟส่องใบ SSR
-    // SSR ฉลองเสมอแม้เป็นใบซ้ำ (ใบซ้ำจะแตกเป็นชาร์ดตามหลัง)
-    if (item && (!item.shards || item.card.rarity === 'SSR') && motionOK()) setTimeout(() => flipFx(wrap, item.card.rarity), 280);
-    if (item && item.shards) setTimeout(() => shatterToShards(wrap, item), 600); // รอให้พลิกเสร็จ (0.55s) ก่อนแตก
+    const rarity = (item && item.card && item.card.rarity) || 'N';
+    const stage = document.getElementById('bof-reveal-stage');
+
+    const finishFlip = (wasUpgrade) => {
+      wrap.classList.remove('is-upgrading');
+      if (dir < 0) wrap.classList.add('flip-reverse');
+      wrap.classList.add('is-flipped');
+      updateRevealFlipAllBtn();
+
+      if (window.BOF_AUDIO) {
+        if (wasUpgrade) window.BOF_AUDIO.playSsr();
+        else if (window.BOF_AUDIO.playCardSwipeFlip) window.BOF_AUDIO.playCardSwipeFlip(comboIdx, rarity);
+        else window.BOF_AUDIO.playCardDraw();
+      }
+      if (rarity === 'SSR' && window.BOFPackOpen) {
+        window.BOFPackOpen.ssrSpot(wrap, wasUpgrade ? { label: '⚡ SSR UPGRADE!!', isUpgrade: true } : {});
+      }
+      if (item && (!item.shards || rarity === 'SSR') && motionOK()) {
+        setTimeout(() => flipFx(wrap, rarity), 260);
+      }
+      if (item && item.shards) {
+        setTimeout(() => shatterToShards(wrap, item), wasUpgrade ? 780 : 620);
+      }
+    };
+
+    // Fake-Out Card Upgrade: หลังการ์ดสีชมพู SR สั่นประจุ → ระเบิดเปลี่ยนเป็นรุ้งทอง SSR!
+    if (wrap._isFakeout && motionOK()) {
+      wrap._isFakeout = false;
+      wrap.classList.add('is-upgrading');
+      updateRevealFlipAllBtn();
+      if (window.BOF_AUDIO && window.BOF_AUDIO.playFakeoutCharge) window.BOF_AUDIO.playFakeoutCharge();
+      const b = wrap.getBoundingClientRect();
+      const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      if (stage && window.BOFParticles) {
+        window.BOFParticles.burst(stage, cx, cy, { count: 18, rings: 1, radius: b.width * .65, speed: 220, size: 10, color: RARITY_RGB.SR, color2: '255, 255, 255' });
+      }
+      setTimeout(() => {
+        if (!wrap.isConnected) return;
+        const backEl = wrap.querySelector('.bof-flip-back');
+        if (backEl) {
+          backEl.classList.remove('hint-SR');
+          backEl.classList.add('hint-SSR', 'is-upgrade-flash');
+          const badge = backEl.querySelector('.rv-back-badge');
+          if (badge) badge.innerHTML = '<span class="rv-back-n">⚡</span><small>SSR!!</small>';
+        }
+        if (stage && window.BOFParticles) {
+          window.BOFParticles.burst(stage, cx, cy, { count: 32, rings: 2, radius: b.width * .95, speed: 320, size: 12, color: RARITY_RGB.SSR, color2: '255, 255, 255' });
+        }
+      }, 300);
+      setTimeout(() => {
+        if (!wrap.isConnected) return;
+        finishFlip(true);
+      }, 540);
+      return true;
+    }
+
+    finishFlip(false);
     return true;
   }
 
-  function showPackRevealStage(titleText, drawnItems) {
+  function showPackRevealStage(titleText, drawnItems, packMeta = null) {
     const stage = document.getElementById('bof-reveal-stage');
     const titleEl = document.getElementById('bof-reveal-title');
     const summaryEl = document.getElementById('bof-reveal-summary');
     const cardsBox = document.getElementById('bof-reveal-cards');
+    const coachEl = document.getElementById('bof-reveal-swipe-coach');
+    const comboEl = document.getElementById('bof-reveal-combo');
     if (!stage || !cardsBox) return;
 
+    bindRevealSwipeEngine();
+    RevealTrail.clear();
+    if (comboEl) comboEl.classList.remove('is-show');
+    lastRevealPackMeta = packMeta || null;
     revealShardTotal = 0;
     revealShardShown = { v: 0 };
 
+    const isMulti = Array.isArray(drawnItems) && drawnItems.length > 1;
     if (titleEl) {
-      titleEl.innerHTML = `ผลการเปิดซอง <span>${titleText}</span><small>แตะการ์ดเพื่อพลิก · พลิกแล้วแตะอีกครั้งหรือคลิกขวาเพื่อดูใบใหญ่</small>`;
+      const subHint = isMulti
+        ? 'กดค้างแล้วลากปาดผ่านการ์ดหลายใบเพื่อเปิดรวดเดียว! · หรือแตะทีละใบ · พลิกแล้วแตะเพื่อดูใบใหญ่'
+        : 'ลากปาดหรือแตะการ์ดเพื่อพลิก · พลิกแล้วแตะอีกครั้งหรือคลิกขวาเพื่อดูใบใหญ่';
+      titleEl.innerHTML = `ผลการเปิดซอง <span>${titleText}</span><small>${subHint}</small>`;
+    }
+
+    if (coachEl) {
+      coachEl.hidden = !isMulti;
+      coachEl.classList.remove('is-hidden');
     }
 
     if (summaryEl) {
@@ -1209,7 +1493,7 @@
       summaryEl.innerHTML = ['SSR', 'SR', 'R', 'N']
         .filter(r => counts[r] > 0)
         .map(r => `<span class="rv-chip" style="--t:${RARITY_TONE[r]}"><b>${r}</b>${counts[r]} ใบ</span>`).join('')
-        + (counts.newCount ? `<span class="rv-chip rv-chip-new">การ์ดใหม่ ${counts.newCount} ใบ</span>` : '')
+        + (counts.newCount ? `<span class="rv-chip rv-chip-new">✨ การ์ดใหม่ ${counts.newCount} ใบ</span>` : '')
         + (counts.shards ? `<span class="rv-chip rv-chip-shard" title="การ์ดซ้ำ ${counts.dupes} ใบ กลายเป็นชาร์ดรวม ${counts.shards}">${SHARD_SVG}ชาร์ด +<b id="bof-reveal-shards">0</b><small>/ ${counts.shards.toLocaleString('th-TH')}</small></span>` : '');
     }
 
@@ -1217,26 +1501,35 @@
 
     drawnItems.forEach((item, idx) => {
       const c = item.card;
+      const isFakeout = c.rarity === 'SSR' && Math.random() < 0.45;
       const wrap = document.createElement('div');
-      wrap.className = 'bof-flip-card' + (item.shards ? ' is-dupe' : '');
-      wrap.style.animationDelay = `${Math.min(idx * 0.03, 0.8)}s`;
+      wrap.className = 'bof-flip-card' + (item.shards ? ' is-dupe' : '') + (c.rarity === 'SSR' ? ' is-ssr' : '');
+      wrap.style.animationDelay = `${Math.min(idx * 0.035, 0.7)}s`;
       wrap.tabIndex = 0;
       wrap.setAttribute('role', 'button');
-      wrap.setAttribute('aria-label', `การ์ดใบที่ ${idx + 1} จาก ${drawnItems.length} แตะเพื่อพลิก`);
+      wrap.setAttribute('aria-label', `การ์ดใบที่ ${idx + 1} จาก ${drawnItems.length} ลากหรือแตะเพื่อพลิก`);
       wrap._revealItem = item;
+      wrap._isFakeout = isFakeout;
 
       const inner = document.createElement('div');
       inner.className = 'bof-flip-inner';
 
       const back = document.createElement('div');
-      back.className = `bof-flip-back hint-${c.rarity}`;
-      back.innerHTML = `<span class="rv-back-n">${idx + 1}</span><span>แตะเพื่อพลิก</span>`;
+      back.className = `bof-flip-back hint-${isFakeout ? 'SR' : c.rarity}`;
+      const backSub = (c.rarity === 'SSR' && !isFakeout) ? '🌟 SSR!' : 'ลาก / แตะเปิด';
+      back.innerHTML = `<div class="rv-back-badge"><span class="rv-back-n">${idx + 1}</span><small>${backSub}</small></div>`;
 
       const front = document.createElement('div');
       front.className = 'bof-flip-front';
 
-      const pillLabel = item.shards ? `ซ้ำ · ${c.rarity}` : (item.isNew ? `ใหม่ · ${c.rarity}` : c.rarity);
+      const pillLabel = item.shards ? `ซ้ำ · ${c.rarity}` : c.rarity;
       const foilCardEl = createFullArtFoilCard(c, pillLabel);
+      if (item.isNew && !item.shards) {
+        const newRibbon = document.createElement('span');
+        newRibbon.className = 'rv-new-ribbon';
+        newRibbon.textContent = '✨ ใหม่!';
+        foilCardEl.appendChild(newRibbon);
+      }
       front.appendChild(foilCardEl);
       if (item.shards) {
         const res = document.createElement('div');
@@ -1250,13 +1543,27 @@
       wrap.appendChild(inner);
 
       const openDetail = () => {
-        if (typeof window.openCardDetailModal === 'function') window.openCardDetailModal(c, null, foilCardEl);
+        if (typeof window.openCardDetailModal === 'function') {
+          window.openCardDetailModal(c, null, foilCardEl);
+          const shopDialog = document.getElementById('bof-shop-dialog');
+          const holoInspect = document.querySelector('.holo-inspect');
+          if (shopDialog && shopDialog.open && holoInspect && holoInspect.parentElement !== shopDialog) {
+            shopDialog.appendChild(holoInspect);
+          }
+        }
       };
-      wrap.addEventListener('click', () => { if (!flipRevealCard(wrap)) openDetail(); });
+      wrap.addEventListener('click', () => {
+        if (performance.now() < revealSwipeSuppressUntil) return;
+        if (!wrap.classList.contains('is-flipped') && !wrap.classList.contains('is-upgrading')) {
+          flipRevealCard(wrap, { dir: 1, comboIdx: 0 });
+        } else if (wrap.classList.contains('is-flipped')) {
+          openDetail();
+        }
+      });
       wrap.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
-        if (!flipRevealCard(wrap)) openDetail();
+        if (!flipRevealCard(wrap, { dir: 1, comboIdx: 0 }) && wrap.classList.contains('is-flipped')) openDetail();
       });
       wrap.addEventListener('contextmenu', e => { e.preventDefault(); openDetail(); });
 
@@ -1267,21 +1574,20 @@
       window.HoloTilt.bind(cardsBox, 12, '.bof-fullart-card');
     }
 
-    const hasSSR = Array.isArray(drawnItems) && drawnItems.some(it => it.card && it.card.rarity === 'SSR');
-    if (hasSSR && window.BOF_AUDIO) {
-      window.BOF_AUDIO.playSsr();
-    }
     stage.classList.add('is-open');
     stage.style.display = 'flex';
     stage.scrollTop = 0;
+    cardsBox.scrollTop = 0;
     updateRevealFlipAllBtn();
+    updateRevealReopenBtn();
   }
 
-  // พลิกทั้งหมด: ไล่พลิกทีละใบ (ใบซ้ำจะแตกเป็นชาร์ดตามจังหวะ)
+  // พลิกทั้งหมด: ไล่พลิกทีละใบพร้อมเสียงโน้ตไต่ระดับ (ใบซ้ำจะแตกเป็นชาร์ดตามจังหวะ)
   function flipAllRevealCards() {
-    const cards = [...document.querySelectorAll('#bof-reveal-cards .bof-flip-card:not(.is-flipped)')];
-    const gap = motionOK() ? Math.max(40, Math.min(110, 1400 / Math.max(1, cards.length))) : 0;
-    cards.forEach((c, i) => setTimeout(() => flipRevealCard(c), i * gap));
+    hideRevealSwipeCoach();
+    const cards = [...document.querySelectorAll('#bof-reveal-cards .bof-flip-card:not(.is-flipped):not(.is-upgrading)')];
+    const gap = motionOK() ? Math.max(55, Math.min(115, 1100 / Math.max(1, cards.length))) : 0;
+    cards.forEach((c, i) => setTimeout(() => flipRevealCard(c, { dir: 1, comboIdx: i }), i * gap));
   }
 
   /* ---------------- ระบบร้านค้า แท็บสุ่มซอง, หลอมการ์ด, เควสต์ประจำวัน และของตกแต่ง ---------------- */
@@ -2712,12 +3018,22 @@
     document.getElementById('bof-reveal-flip-all')?.addEventListener('click', flipAllRevealCards);
 
     const hideRevealStage = () => {
+      RevealTrail.clear();
+      clearTimeout(revealComboHideTimer);
+      document.getElementById('bof-reveal-combo')?.classList.remove('is-show');
       const st = document.getElementById('bof-reveal-stage');
       if (st) {
         st.classList.remove('is-open');
         st.style.display = 'none';
       }
     };
+
+    document.getElementById('bof-reveal-reopen')?.addEventListener('click', () => {
+      if (!lastRevealPackMeta) return;
+      const { packId, packCount } = lastRevealPackMeta;
+      hideRevealStage();
+      openFactionPack(packId, packCount);
+    });
 
     document.getElementById('bof-reveal-hide')?.addEventListener('click', hideRevealStage);
     document.getElementById('bof-reveal-stage')?.addEventListener('click', e => {
