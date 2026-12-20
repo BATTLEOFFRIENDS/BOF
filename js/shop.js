@@ -2559,10 +2559,9 @@
           document.addEventListener('keydown', onKey);
         }
 
-        // ซิงค์ปุ่ม Dropdown ตัวกรองจัดเด็ค (หมวดหมู่, ประเภท, สถานะ — ทำงานทั้งโหมด Guest และล็อกอิน)
+        // ซิงค์ปุ่ม Dropdown ตัวกรองจัดเด็ค (หมวดหมู่, สถานะ — ประเภทเป็นปุ่มกดตรงแล้ว)
         const dbDropdowns = [
           { rowId: 'deck-filter-themes-row', optSel: '.deck-theme-btn', colorOf: el => (el.dataset.theme === 'MATCH_LEADER' ? '#eab308' : '#38bdf8') },
-          { rowId: 'deck-filter-type-group', optSel: '.deck-sub-pill', colorOf: () => '#38bdf8' },
           { rowId: 'deck-filter-status-group', optSel: '.deck-sub-pill', colorOf: el => (el.dataset.status === 'IN_DECK' ? '#10b981' : '#38bdf8') }
         ];
         dbDropdowns.forEach(({ rowId, optSel, colorOf }) => {
@@ -2637,7 +2636,7 @@
           const badge = item.querySelector('.count-badge');
           if (badge) {
             badge.className = `count-badge ${countInDeck >= ruleMax ? 'maxed' : ''}`;
-            badge.textContent = `${countInDeck}/${ruleMax} · มี ${ownedCount}`;
+            badge.textContent = `${countInDeck}/${ruleMax}`;
             badge.title = `ใส่ในเด็ค ${countInDeck}/${ruleMax} ใบ (มีในคลัง ${ownedCount} ใบ)`;
           }
 
@@ -2750,6 +2749,30 @@
     }
   }
 
+  function openCraftForCard(card) {
+    const dialog = document.getElementById('bof-shop-dialog');
+    if (!dialog) return;
+    economy = loadEconomy();
+    activeShopTab = 'craft';
+    if (card) {
+      const dk = deckOfCard(card);
+      craftFilterTribe = (dk && dk.key) ? dk.key : 'ALL';
+      craftFilterRarity = card.rarity || 'ALL';
+    }
+    renderShopContent();
+    if (!dialog.open) dialog.showModal();
+    if (card && card.id) {
+      requestAnimationFrame(() => {
+        const tile = dialog.querySelector(`[data-craft-tile="${card.id}"]`);
+        if (tile) {
+          tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          tile.classList.add('is-crafted');
+          setTimeout(() => tile.classList.remove('is-crafted'), 1100);
+        }
+      });
+    }
+  }
+
   window.BOFShop = {
     getEconomy: () => economy,
     save: saveEconomy,
@@ -2759,6 +2782,7 @@
     COIN_SVG,
     SHARD_SVG,
     applyEquippedCosmetics,
+    openCraft: openCraftForCard,
     reloadFromProfile: () => {
       economy = loadEconomy();
       updateCoinDisplays();

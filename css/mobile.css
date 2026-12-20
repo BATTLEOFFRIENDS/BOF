@@ -650,8 +650,8 @@ html.is-mobile #deck-builder-modal .card-pool-scroll-area {
 
 html.is-mobile #deck-builder-modal .card-pool-grid {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)) !important;
-  gap: 8px 5px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px 6px !important;
   padding: 4px 0 !important;
 }
 
@@ -1034,3 +1034,64 @@ html.is-mobile #bof-sandbox-modal .bof-sandbox-box {
 html.is-mobile #bof-sandbox-modal .bof-sb-card-item {
   flex: 0 0 82px;
 }
+
+/* 12. มือถือ: Deck Builder v2 (สัดส่วนเด็ค + ปุ่มประเภทคลิกเดียว + Stepper) & Collection v2 */
+html.is-mobile #deck-builder-modal .db-quick-leader-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+html.is-mobile #deck-builder-modal .db-type-chips {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px 4px;
+}
+html.is-mobile #deck-builder-modal .db-type-chips::-webkit-scrollbar { display: none; }
+html.is-mobile #deck-builder-modal .db-type-chips .deck-sub-pill {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+html.is-mobile #deck-builder-modal .alp-skill {
+  max-height: 58px;
+  font-size: 10.5px;
+}
+html.is-mobile #deck-builder-modal .db-analytics {
+  padding: 7px 8px;
+  gap: 5px;
+}
+html.is-mobile #deck-builder-modal .dba-bin-track { height: 18px; }
+html.is-mobile #deck-builder-modal .pool-stepper {
+  gap: 3px;
+  max-width: 100%;
+}
+html.is-mobile #deck-builder-modal .pool-step-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 13.5px;
+  border-radius: 6px;
+}
+html.is-mobile #deck-builder-modal .pool-stepper .count-badge {
+  font-size: 10.5px;
+  padding: 2px 2px;
+  text-overflow: clip;
+}
+html.is-mobile #bof-collection .col-filters-primary,
+html.is-mobile #bof-collection .col-filters-secondary {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+html.is-mobile #bof-collection .fx-select-label {
+  white-space: nowrap;
+}
+html.is-mobile #bof-collection .col-filters .fx-chips {
+  width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+html.is-mobile #bof-collection .col-filters .fx-chips::-webkit-scrollbar { display: none; }

@@ -17193,8 +17193,7 @@ function ensureDeckSlotsToolbar() {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.id = 'btn-close-deck-builder';
-    closeBtn.className = 'btn';
-    closeBtn.style.background = '#334155';
+    closeBtn.className = 'btn db-btn-close';
     closeBtn.textContent = '✕ ปิด';
     closeBtn.onclick = () => {
       document.getElementById('deck-builder-modal').style.display = 'none';
@@ -17602,6 +17601,16 @@ function ensureDeckBuilderFilterControls() {
     });
   }
 
+  // Quick 1-click Match Leader toggle
+  const quickMatchBtn = document.getElementById('btn-quick-match-leader');
+  if (quickMatchBtn) {
+    quickMatchBtn.onclick = () => {
+      deckBuilderFilterState.theme = (deckBuilderFilterState.theme === 'MATCH_LEADER') ? 'ALL' : 'MATCH_LEADER';
+      if (typeof playButtonClick === 'function') playButtonClick();
+      renderDeckBuilder();
+    };
+  }
+
   // Type pills
   const typeContainer = document.getElementById('deck-filter-type-group');
   if (typeContainer) {
@@ -17674,6 +17683,10 @@ function syncFilterControlsUI() {
       btn.classList.toggle('active', btn.dataset.theme === deckBuilderFilterState.theme);
     });
   }
+  const quickMatchBtn = document.getElementById('btn-quick-match-leader');
+  if (quickMatchBtn) {
+    quickMatchBtn.classList.toggle('active', deckBuilderFilterState.theme === 'MATCH_LEADER');
+  }
   const typeContainer = document.getElementById('deck-filter-type-group');
   if (typeContainer) {
     typeContainer.querySelectorAll('.deck-sub-pill').forEach(pill => {
@@ -17688,26 +17701,71 @@ function syncFilterControlsUI() {
   }
 }
 
+function deckBuilderTryAddCard(card, customMax) {
+  if (!card) return false;
+  const currentLeaderId = currentDeckConfig.leaderId;
+  const lock = getCardLeaderLock(card);
+  const isRestricted = lock && (lock.leaderId !== currentLeaderId);
+  if (isRestricted) {
+    showDeckBuilderFeedback(lock.alertMsg || `🔒 การ์ด "${card.name}" ไม่สามารถใส่ในเด็คของลีดเดอร์นี้ได้`, true);
+    return false;
+  }
+  const limit = customMax !== undefined ? Number(customMax) : getCardMaxCopies(card);
+  const countInDeck = currentDeckConfig.mainDeck.filter(id => id === card.id).length;
+  if (countInDeck >= limit) {
+    showDeckBuilderFeedback(`⚠️ ใส่ "${card.name}" ครบสูงสุด ${limit} ใบแล้ว`, true);
+    return false;
+  }
+  if (currentDeckConfig.mainDeck.length >= 20) {
+    showDeckBuilderFeedback('⚠️ การ์ดในเด็คครบ 20 ใบแล้ว! กดปุ่ม − เพื่อนำใบอื่นออกก่อน', true);
+    return false;
+  }
+  currentDeckConfig.mainDeck.push(card.id);
+  if (typeof playCardDraw === 'function') playCardDraw();
+  return true;
+}
+
+function deckBuilderTryRemoveOne(cardId) {
+  const removeIdx = currentDeckConfig.mainDeck.lastIndexOf(cardId);
+  if (removeIdx === -1) return false;
+  currentDeckConfig.mainDeck.splice(removeIdx, 1);
+  if (typeof playButtonClick === 'function') playButtonClick();
+  return true;
+}
+
 function renderDeckCurrentTray() {
-  // 1. Render Active Leader Preview
+  // 1. Render Active Leader Preview + Tint Deck Builder by Leader Theme
   const activeLeaderBox = document.getElementById('active-leader-preview-box');
   const currentLeaderId = currentDeckConfig.leaderId;
   const currentLeader = CARD_DATABASE.find(c => c.id === currentLeaderId && c.type === 'Leader') || CARD_DATABASE.find(c => c.type === 'Leader');
+  const LEADER_ACCENTS = { L01: '#3ee08f', L02: '#f0a347', L03: '#e8c977', L04: '#a3e635', L05: '#c084fc', L06: '#fb923c', L07: '#f472b6', L08: '#38bdf8', L09: '#ef4444' };
+  const builderBox = document.querySelector('#deck-builder-modal .deck-builder-box');
+  if (builderBox && currentLeader) {
+    builderBox.style.setProperty('--db-accent', LEADER_ACCENTS[currentLeader.id] || '#f3c969');
+  }
   if (activeLeaderBox && currentLeader) {
+    const rawDesc = typeof getCardDescription === 'function' ? getCardDescription(currentLeader) : (currentLeader.desc || '');
+    const skillHTML = (window.BOFCardText && typeof window.BOFCardText.formatAbilityHTML === 'function')
+      ? window.BOFCardText.formatAbilityHTML(rawDesc)
+      : String(rawDesc).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])).replace(/\n/g, '<br>');
     activeLeaderBox.innerHTML = `
-      <img src="${currentLeader.image}" alt="${currentLeader.name}" class="alp-thumb">
-      <div class="alp-info">
-        <div class="alp-name">${currentLeader.name}</div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span class="alp-hp">👑 HP: ${currentLeader.maxHp || 6}</span>
-          ${currentLeader.tribe ? `<span class="alp-tribe">• เผ่า: ${currentLeader.tribe}</span>` : ''}
+      <div class="alp-top">
+        <img src="${currentLeader.image}" alt="${currentLeader.name}" class="alp-thumb">
+        <div class="alp-info">
+          <div class="alp-name">${currentLeader.name}</div>
+          <div class="alp-meta-row">
+            <span class="alp-hp">👑 HP ${currentLeader.maxHp || 6}</span>
+            ${currentLeader.tribe ? `<span class="alp-tribe">เผ่า ${currentLeader.tribe}</span>` : ''}
+          </div>
         </div>
+        <span class="alp-change-pill">เปลี่ยน ▾</span>
       </div>
-      <div style="font-size:11px; color:#38bdf8; font-weight:600; padding:4px 8px; background:rgba(56,189,248,0.1); border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
-        เปลี่ยน ▾
-      </div>
+      ${rawDesc ? `<div class="alp-skill um-ability-body">${skillHTML}</div>` : ''}
     `;
-    activeLeaderBox.title = 'คลิกเพื่อเลือก Leader อื่น';
+    activeLeaderBox.title = 'คลิกเพื่อเลือก Leader อื่น · ชี้เมาส์เพื่อดูรายละเอียดเต็ม';
+    if (typeof attachCardTooltipEvents === 'function') {
+      attachCardTooltipEvents(activeLeaderBox, currentLeader, null);
+    }
   }
 
   // อัปเดตแถบลีดเดอร์บนมือถือ (Mobile Leader Bar)
@@ -17716,7 +17774,7 @@ function renderDeckCurrentTray() {
   if (mclbThumb && currentLeader) mclbThumb.src = currentLeader.image;
   if (mclbName && currentLeader) mclbName.textContent = currentLeader.name;
 
-  // 2. Render Deck Cards List (Left Column)
+  // 2. Render Deck Cards List (Left Column) + Live Analytics
   const trayList = document.getElementById('deck-current-tray-list');
   const countSummary = document.getElementById('deck-tray-count-summary');
   const typeBreakdown = document.getElementById('deck-tray-type-breakdown');
@@ -17753,39 +17811,77 @@ function renderDeckCurrentTray() {
   }
 
   let monsterCount = 0;
-  let spellCount = 0;
+  let normalSpellCount = 0;
+  let reactionSpellCount = 0;
+  let landSpellCount = 0;
+  let atkSum = 0;
+  const atkBins = [0, 0, 0, 0];
   const cardCounts = {};
   mainDeck.forEach(id => {
     cardCounts[id] = (cardCounts[id] || 0) + 1;
     const card = CARD_DATABASE.find(c => c.id === id);
     if (card) {
-      if (card.type === 'Monster') monsterCount++;
-      else spellCount++;
+      if (card.type === 'Monster') {
+        monsterCount++;
+        const p = Number(card.power || 0);
+        atkSum += p;
+        const binIdx = p <= 1 ? 0 : (p === 2 ? 1 : (p === 3 ? 2 : 3));
+        atkBins[binIdx]++;
+      } else if (card.type === 'ReactionSpell') {
+        reactionSpellCount++;
+      } else if (card.type === 'LandSpell') {
+        landSpellCount++;
+      } else {
+        normalSpellCount++;
+      }
     }
   });
 
+  const spellTotal = normalSpellCount + reactionSpellCount + landSpellCount;
   if (typeBreakdown) {
-    typeBreakdown.textContent = `(⚔️ ${monsterCount} · 📜 ${spellCount})`;
+    typeBreakdown.textContent = `⚔️ ${monsterCount} · 📜 ${spellTotal}`;
   }
   if (badgeInDeck) {
     badgeInDeck.textContent = Object.keys(cardCounts).length;
   }
 
+  // อัปเดตแถบสัดส่วนเด็ค + กราฟ ATK Curve
+  const denom = Math.max(1, count);
+  const setW = (id, n) => { const el = document.getElementById(id); if (el) el.style.width = `${(n / denom) * 100}%`; };
+  const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setW('dba-seg-unit', monsterCount);
+  setW('dba-seg-normal', normalSpellCount);
+  setW('dba-seg-react', reactionSpellCount);
+  setW('dba-seg-land', landSpellCount);
+  setT('dba-cnt-unit', monsterCount);
+  setT('dba-cnt-normal', normalSpellCount);
+  setT('dba-cnt-react', reactionSpellCount);
+  setT('dba-cnt-land', landSpellCount);
+  setT('dba-avg-atk', `ATK เฉลี่ย ${monsterCount ? (atkSum / monsterCount).toFixed(1) : '0.0'}`);
+  const maxBin = Math.max(1, ...atkBins);
+  atkBins.forEach((v, i) => {
+    setT(`dba-atk${i + 1}-n`, v);
+    const bar = document.getElementById(`dba-atk${i + 1}-b`);
+    if (bar) bar.style.height = `${v ? Math.max(14, Math.round((v / maxBin) * 100)) : 0}%`;
+  });
+
   if (count === 0) {
-    trayList.innerHTML = '<div class="deck-tray-empty-hint">ยังไม่มีการ์ดในเด็ค — คลิกการ์ดจากคลังด้านขวาเพื่อเพิ่มเข้าเด็ค</div>';
+    trayList.innerHTML = '<div class="deck-tray-empty-hint">ยังไม่มีการ์ดในเด็ค — กด + หรือคลิกการ์ดจากคลังด้านขวาเพื่อเพิ่มเข้าเด็ค</div>';
     return;
   }
 
-  // เรียงลำดับในเด็คให้ดูง่าย: มอนสเตอร์ (พลังมากไปน้อย) ตามด้วยเวทมนตร์
+  // เรียงลำดับในเด็คให้ดูง่าย: ยูนิต (พลังมากไปน้อย) -> เวทปกติ -> รีแอคชั่น -> แลนด์สเปล
+  const TYPE_ORDER = { Monster: 0, NormalSpell: 1, ReactionSpell: 2, LandSpell: 3 };
   const sortedIds = Object.keys(cardCounts).sort((a, b) => {
     const cardA = CARD_DATABASE.find(c => c.id === a);
     const cardB = CARD_DATABASE.find(c => c.id === b);
     if (!cardA || !cardB) return 0;
-    if (cardA.type !== cardB.type) {
-      return cardA.type === 'Monster' ? -1 : 1;
-    }
+    const oA = TYPE_ORDER[cardA.type] ?? 4;
+    const oB = TYPE_ORDER[cardB.type] ?? 4;
+    if (oA !== oB) return oA - oB;
     if (cardA.type === 'Monster') {
-      return (cardB.power || 0) - (cardA.power || 0);
+      const pd = (cardB.power || 0) - (cardA.power || 0);
+      if (pd !== 0) return pd;
     }
     return (cardA.name || '').localeCompare(cardB.name || '');
   });
@@ -17797,11 +17893,12 @@ function renderDeckCurrentTray() {
     const maxAllowed = getCardMaxCopies(card);
     const row = document.createElement('div');
     row.className = 'deck-list-row-item';
-    row.title = `คลิกเพื่อนำ "${card.name}" ออก 1 ใบ`;
+    row.dataset.cardType = card.type;
+    row.title = `ชี้ดูสกิล · คลิกขวาดูใบใหญ่ · กด − / + ปรับจำนวน`;
 
     const typeText = card.type === 'Monster'
-      ? `⚔️ พลัง: ${card.power !== undefined ? card.power : 0}`
-      : (card.type === 'ReactionSpell' ? '🛡️ โต้ตอบ' : '📜 เวทมนตร์');
+      ? `⚔️ พลัง ${card.power !== undefined ? card.power : 0}`
+      : (card.type === 'ReactionSpell' ? '⚡ รีแอคชั่น' : (card.type === 'LandSpell' ? '🗺️ แลนด์สเปล' : '🔮 เวทปกติ'));
 
     row.innerHTML = `
       <div class="dlr-left">
@@ -17810,24 +17907,45 @@ function renderDeckCurrentTray() {
           <div class="dlr-name">${card.name}</div>
           <div class="dlr-type-power">
             <span>${typeText}</span>
-            ${card.rarity ? `<span style="color:#f59e0b; font-weight:700;">[${card.rarity}]</span>` : ''}
+            ${card.rarity ? `<span class="dlr-rar r-${card.rarity}">${card.rarity}</span>` : ''}
           </div>
         </div>
       </div>
       <div class="dlr-right">
-        <span class="dlr-count-badge ${num >= maxAllowed ? 'maxed' : ''}">x${num}</span>
-        <span class="dlr-remove-icon" title="นำออก">✕</span>
+        <button type="button" class="dlr-step-btn is-minus" title="นำออก 1 ใบ" aria-label="นำ ${card.name} ออก 1 ใบ">−</button>
+        <span class="dlr-count-badge ${num >= maxAllowed ? 'maxed' : ''}">×${num}</span>
+        <button type="button" class="dlr-step-btn is-plus" title="เพิ่มอีก 1 ใบ" aria-label="เพิ่ม ${card.name} อีก 1 ใบ" ${(num >= maxAllowed || count >= 20) ? 'disabled' : ''}>+</button>
       </div>
     `;
 
+    if (typeof attachCardTooltipEvents === 'function') {
+      attachCardTooltipEvents(row, card, null);
+    }
+    row.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (typeof hideCardTooltip === 'function') hideCardTooltip();
+      if (typeof window.openCardDetailModal === 'function') {
+        window.openCardDetailModal(card, null, row.querySelector('.dlr-thumb'));
+      }
+    });
+
+    const minusBtn = row.querySelector('.dlr-step-btn.is-minus');
+    const plusBtn = row.querySelector('.dlr-step-btn.is-plus');
+    if (minusBtn) {
+      minusBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (deckBuilderTryRemoveOne(id)) renderDeckBuilder();
+      };
+    }
+    if (plusBtn) {
+      plusBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (deckBuilderTryAddCard(card, maxAllowed)) renderDeckBuilder();
+      };
+    }
     row.onclick = (e) => {
       e.stopPropagation();
-      const removeIdx = currentDeckConfig.mainDeck.lastIndexOf(id);
-      if (removeIdx !== -1) {
-        currentDeckConfig.mainDeck.splice(removeIdx, 1);
-        if (typeof playButtonClick === 'function') playButtonClick();
-        renderDeckBuilder();
-      }
+      if (deckBuilderTryRemoveOne(id)) renderDeckBuilder();
     };
 
     trayList.appendChild(row);
@@ -17926,13 +18044,13 @@ function renderDeckBuilder() {
       return false;
     }
 
-    // 3.2 Type Filter
-    if (deckBuilderFilterState.type === 'Monster' && card.type !== 'Monster') {
-      return false;
-    }
-    if (deckBuilderFilterState.type === 'Spell' && card.type === 'Monster') {
-      return false;
-    }
+    // 3.2 Type Filter (รองรับแยกประเภทย่อย เวทปกติ / รีแอคชั่น / แลนด์สเปล)
+    const fType = deckBuilderFilterState.type;
+    if (fType === 'Monster' && card.type !== 'Monster') return false;
+    if (fType === 'Spell' && card.type === 'Monster') return false;
+    if (fType === 'NormalSpell' && card.type !== 'NormalSpell') return false;
+    if (fType === 'ReactionSpell' && card.type !== 'ReactionSpell') return false;
+    if (fType === 'LandSpell' && card.type !== 'LandSpell') return false;
 
     // 3.3 Status Filter
     const countInDeck = currentDeckConfig.mainDeck.filter(id => id === card.id).length;
@@ -17981,40 +18099,57 @@ function renderDeckBuilder() {
         const isRestricted = lock && (lock.leaderId !== currentLeaderId);
 
         const item = document.createElement('div');
-        item.className = `pool-item ${isRestricted ? 'is-restricted' : ''}`;
+        item.className = `pool-item ${isRestricted ? 'is-restricted' : ''} ${countInDeck > 0 ? 'in-deck' : ''} ${countInDeck >= maxAllowed ? 'is-maxed' : ''}`;
         item.dataset.cardId = card.id;
         const cardEl = createCardElement(card, null);
-        if (countInDeck > 0) {
-          cardEl.style.outline = '2px solid #10b981';
-          cardEl.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.45)';
-        }
+
+        const getLimit = () => (cardEl.dataset.allowedMax !== undefined ? Number(cardEl.dataset.allowedMax) : maxAllowed);
 
         cardEl.addEventListener('click', () => {
-          const limit = cardEl.dataset.allowedMax !== undefined ? Number(cardEl.dataset.allowedMax) : maxAllowed;
+          const limit = getLimit();
           if (countInDeck < limit) {
-            if (isRestricted) {
-              alert(lock.alertMsg || `การ์ด "${card.name}" ไม่สามารถใส่ในเด็คของลีดเดอร์นี้ได้`);
-              return;
-            }
-            if (currentDeckConfig.mainDeck.length >= 20) {
-              alert('การ์ดใน Main Deck ครบ 20 ใบแล้ว! กรุณาคลิกเอาใบอื่นออกก่อน');
-              return;
-            }
-            currentDeckConfig.mainDeck.push(card.id);
-            if (typeof playCardDraw === 'function') playCardDraw();
+            if (deckBuilderTryAddCard(card, limit)) renderDeckBuilder();
           } else {
-            currentDeckConfig.mainDeck = currentDeckConfig.mainDeck.filter(id => id !== card.id);
-            if (typeof playButtonClick === 'function') playButtonClick();
+            if (deckBuilderTryRemoveOne(card.id)) renderDeckBuilder();
           }
-          renderDeckBuilder();
+        });
+
+        const stepper = document.createElement('div');
+        stepper.className = 'pool-stepper';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'pool-step-btn is-minus';
+        minusBtn.textContent = '−';
+        minusBtn.title = `นำ "${card.name}" ออก 1 ใบ`;
+        minusBtn.disabled = countInDeck <= 0;
+        minusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (deckBuilderTryRemoveOne(card.id)) renderDeckBuilder();
         });
 
         const badge = document.createElement('div');
-        badge.className = `count-badge ${countInDeck === maxAllowed ? 'maxed' : ''}`;
-        badge.textContent = (window.isMobileUI && window.isMobileUI()) ? `${countInDeck}/${maxAllowed}` : `${countInDeck} / ${maxAllowed} ใบ`;
+        badge.className = `count-badge ${countInDeck >= maxAllowed ? 'maxed' : ''}`;
+        badge.textContent = `${countInDeck}/${maxAllowed}`;
         badge.title = `ใส่ในเด็ค ${countInDeck} / ${maxAllowed} ใบ`;
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'pool-step-btn is-plus';
+        plusBtn.textContent = '+';
+        plusBtn.title = `เพิ่ม "${card.name}" เข้าเด็ค 1 ใบ`;
+        plusBtn.disabled = isRestricted || countInDeck >= maxAllowed || currentDeckConfig.mainDeck.length >= 20;
+        plusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (deckBuilderTryAddCard(card, getLimit())) renderDeckBuilder();
+        });
+
+        stepper.appendChild(minusBtn);
+        stepper.appendChild(badge);
+        stepper.appendChild(plusBtn);
+
         item.appendChild(cardEl);
-        item.appendChild(badge);
+        item.appendChild(stepper);
 
         if (isRestricted) {
           const lockTag = document.createElement('div');
@@ -18031,8 +18166,11 @@ function renderDeckBuilder() {
   const count = currentDeckConfig.mainDeck.length;
   const statusEl = document.getElementById('deck-status-text');
   if (statusEl) {
-    statusEl.textContent = (window.isMobileUI && window.isMobileUI()) ? `🃏 ${count}/20 ใบ` : `Leader: 1/1 | Main Deck: ${count}/20 ใบ`;
-    statusEl.style.color = (count === 20) ? '#4ade80' : '#f87171';
+    const isComplete = (count === 20);
+    statusEl.className = `db-status-pill ${isComplete ? 'is-ready' : 'is-incomplete'}`;
+    statusEl.textContent = isComplete
+      ? `✅ พร้อมดวล · 20/20 ใบ`
+      : `⚠️ ขาดอีก ${20 - count} ใบ · ${count}/20`;
   }
   if (saveBtn) saveBtn.disabled = (count !== 20);
 }

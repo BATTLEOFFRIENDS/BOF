@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Yellowtail&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
   <!-- ตัวตรวจมือถือตัวเดียวของทั้งเกม: CSS/JS มือถือทั้งหมดอิง html.is-mobile (PC ไม่มีคลาสนี้) -->
   <script>(function(){var h=document.documentElement,q=[matchMedia("(max-width: 768px)"),matchMedia("(pointer: coarse) and (max-height: 500px)")];function u(fromEvt){var prev=h.classList.contains("is-mobile"),next=q[0].matches||q[1].matches;h.classList.toggle("is-mobile",next);if(fromEvt&&prev!==next&&typeof renderGame==="function"&&typeof gameState!=="undefined"&&gameState.player)renderGame()}u(false);q.forEach(function(m){var fn=function(){u(true)};m.addEventListener?m.addEventListener("change",fn):m.addListener(fn)});window.isMobileUI=function(){return h.classList.contains("is-mobile")}})();</script>
-  <link rel="stylesheet" href="css/style.css?v=20261220b">
+  <link rel="stylesheet" href="css/style.css?v=20261220d">
   <link rel="stylesheet" href="css/holo.css?v=20261219a">
   <link rel="stylesheet" href="css/lobby-motion.css">
   <link rel="stylesheet" href="css/ui-motion.css?v=20261116b">
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
   <link rel="stylesheet" href="css/shop.css?v=20261219m">
   <link rel="stylesheet" href="css/pack-open.css?v=20261127c">
-  <link rel="stylesheet" href="css/collection.css?v=20261219n">
+  <link rel="stylesheet" href="css/collection.css?v=20261220c">
   <link rel="stylesheet" href="css/deck-themes.css?v=20261220b">
   <link rel="stylesheet" href="css/quests.css">
   <link rel="stylesheet" href="css/bof-fx.css?v=20261122b">
@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261219m">
+  <link rel="stylesheet" href="css/mobile.css?v=20261220d">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -892,22 +892,22 @@
   </div>
 
   <!-- หน้าต่างจัดเด็ค (Deck Builder 21 ใบ: Leader 1 + Main Deck 20) -->
-  <div class="modal-overlay" id="deck-builder-modal" style="display: none;">
+  <div class="modal-overlay um-v2-modal" id="deck-builder-modal" style="display: none;">
     <div class="deck-builder-box">
       <div class="deck-builder-header">
-        <div>
+        <div class="db-header-title">
           <h2>🃏 จัดเด็คของคุณ <span class="dbt-hint">(กติกา 21 ใบ)</span></h2>
-          <p style="font-size: 13px; color: #94a3b8;">
-            เลือก Leader 1 ใบ และการ์ดในเด็ค 20 ใบ (ชื่อซ้ำได้สูงสุด 2 ใบ)
+          <p class="db-header-sub">
+            เลือก Leader 1 ใบ และการ์ดในเด็ค 20 ใบ (ชื่อซ้ำได้สูงสุด 2 ใบ · ชี้การ์ดเพื่อส่องสกิล / คลิกขวาดูใบใหญ่)
           </p>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <span id="deck-status-text" style="font-weight: bold; color: #4ade80; margin-right: 8px;">
-            Leader: 1/1 | Deck: 20/20
+        <div class="db-header-actions">
+          <span id="deck-status-text" class="db-status-pill is-ready">
+            ✅ พร้อมดวล · 20/20 ใบ
           </span>
-          <button class="btn" id="btn-reset-deck" style="background:#475569;">ล้างเด็ค</button>
-          <button class="btn" id="btn-default-deck" style="background:#0284c7;" title="จัดเด็ค 20 ใบอัตโนมัติตาม Leader ที่เลือก">⚡ จัดเด็คอัตโนมัติ</button>
-          <button class="btn" id="btn-save-start" style="background:#16a34a;">✅ บันทึกเด็ค</button>
+          <button class="btn db-btn-ghost" id="btn-reset-deck">🗑️ ล้างเด็ค</button>
+          <button class="btn db-btn-auto" id="btn-default-deck" title="จัดเด็ค 20 ใบอัตโนมัติตาม Leader ที่เลือก">⚡ จัดอัตโนมัติ</button>
+          <button class="btn db-btn-save" id="btn-save-start">✅ บันทึกเด็ค</button>
         </div>
       </div>
 
@@ -952,10 +952,34 @@
                 <strong>การ์ดในเด็ค</strong>
                 <span id="deck-tray-count-summary" class="deck-tray-count-badge">20/20 ใบ</span>
               </div>
-              <span id="deck-tray-type-breakdown" class="deck-tray-type-breakdown">(⚔️ 0 · 📜 0)</span>
+              <span id="deck-tray-type-breakdown" class="deck-tray-type-breakdown">(⚔️ 0 · 🔮 0)</span>
+            </div>
+            <!-- แถบสัดส่วนเด็ค + กราฟพลังโจมตี (Deck Composition & ATK Curve) -->
+            <div class="db-analytics" id="deck-analytics-box">
+              <div class="dba-bar" aria-hidden="true">
+                <i class="dba-seg is-unit" id="dba-seg-unit" style="width:0%"></i>
+                <i class="dba-seg is-normal" id="dba-seg-normal" style="width:0%"></i>
+                <i class="dba-seg is-react" id="dba-seg-react" style="width:0%"></i>
+                <i class="dba-seg is-land" id="dba-seg-land" style="width:0%"></i>
+              </div>
+              <div class="dba-row">
+                <div class="dba-chips">
+                  <span class="dba-chip is-unit" title="ยูนิต">⚔️ <b id="dba-cnt-unit">0</b></span>
+                  <span class="dba-chip is-normal" title="เวทปกติ">🔮 <b id="dba-cnt-normal">0</b></span>
+                  <span class="dba-chip is-react" title="เวทรีแอคชั่น">⚡ <b id="dba-cnt-react">0</b></span>
+                  <span class="dba-chip is-land" title="แลนด์สเปล">🗺️ <b id="dba-cnt-land">0</b></span>
+                </div>
+                <span class="dba-avg" id="dba-avg-atk">ATK เฉลี่ย 0.0</span>
+              </div>
+              <div class="dba-curve" id="dba-curve" title="กราฟสัดส่วนพลังโจมตียูนิตในเด็ค">
+                <div class="dba-bin"><span class="dba-bin-n" id="dba-atk1-n">0</span><div class="dba-bin-track"><i id="dba-atk1-b" style="height:0%"></i></div><em>⚔️1</em></div>
+                <div class="dba-bin"><span class="dba-bin-n" id="dba-atk2-n">0</span><div class="dba-bin-track"><i id="dba-atk2-b" style="height:0%"></i></div><em>⚔️2</em></div>
+                <div class="dba-bin"><span class="dba-bin-n" id="dba-atk3-n">0</span><div class="dba-bin-track"><i id="dba-atk3-b" style="height:0%"></i></div><em>⚔️3</em></div>
+                <div class="dba-bin"><span class="dba-bin-n" id="dba-atk4-n">0</span><div class="dba-bin-track"><i id="dba-atk4-b" style="height:0%"></i></div><em>⚔️4+</em></div>
+              </div>
             </div>
             <div class="deck-card-list-hint">
-              💡 คลิกที่การ์ดเพื่อนำออกจากเด็ค 1 ใบ
+              💡 กด <b>+ / −</b> ปรับจำนวน · ชี้การ์ดเพื่อส่องสกิล
             </div>
             <div id="deck-current-tray-list" class="deck-current-list-items"></div>
             <button type="button" class="btn deck-mobile-go-collection-btn" id="btn-mobile-go-collection">
@@ -1028,19 +1052,19 @@
               </div>
             </div>
 
-            <!-- แถวที่ 2: ประเภทการ์ด, ในเด็ค, และช่องค้นหา -->
+            <!-- ปุ่มลัดกรองเฉพาะเด็คของลีดเดอร์ใน 1 คลิก -->
+            <button type="button" class="db-quick-leader-btn" id="btn-quick-match-leader" title="กรองเฉพาะการ์ดที่เข้ากับลีดเดอร์ที่เลือก">
+              👑 เฉพาะลีดเดอร์
+            </button>
+
+            <!-- แถวที่ 2: ประเภทการ์ด (คลิกเดียว), ในเด็ค, และช่องค้นหา -->
             <div class="deck-filter-sub-row">
-              <div class="fx-select deck-filter-dropdown" id="deck-filter-type-group">
-                <button type="button" class="fx-select-btn" id="db-type-select-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="เลือกประเภทการ์ด">
-                  <span class="fx-select-label">ประเภท:</span>
-                  <span class="fx-select-val" id="db-type-select-val">ทั้งหมด</span>
-                  <svg class="fx-select-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-                </button>
-                <div class="fx-select-menu fx-select-menu-sm" id="db-type-select-menu" role="listbox" aria-label="ประเภทการ์ด" hidden>
-                  <button type="button" class="deck-sub-pill fx-select-opt active" data-type="ALL">ทั้งหมด</button>
-                  <button type="button" class="deck-sub-pill fx-select-opt" data-type="Monster">⚔️ มอนสเตอร์</button>
-                  <button type="button" class="deck-sub-pill fx-select-opt" data-type="Spell">📜 เวทมนตร์</button>
-                </div>
+              <div class="db-type-chips" id="deck-filter-type-group" role="radiogroup" aria-label="ประเภทการ์ด">
+                <button type="button" class="deck-sub-pill active" data-type="ALL">ทั้งหมด</button>
+                <button type="button" class="deck-sub-pill" data-type="Monster">⚔️ ยูนิต</button>
+                <button type="button" class="deck-sub-pill" data-type="NormalSpell">🔮 เวทปกติ</button>
+                <button type="button" class="deck-sub-pill" data-type="ReactionSpell">⚡ รีแอคชั่น</button>
+                <button type="button" class="deck-sub-pill" data-type="LandSpell">🗺️ แลนด์สเปล</button>
               </div>
 
               <div class="fx-select deck-filter-dropdown" id="deck-filter-status-group">
@@ -1105,7 +1129,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261219d"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261219m"></script>
+  <script src="js/game.js?v=20261220c"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1121,8 +1145,8 @@
   <script src="js/holo.js?v=20261219d"></script>
   <script src="js/lobby.js?v=20261219b"></script>
   <script src="js/auth.js?v=20261127a"></script>
-  <script src="js/shop.js?v=20261220b"></script>
-  <script src="js/collection.js?v=20261127a"></script>
+  <script src="js/shop.js?v=20261220c"></script>
+  <script src="js/collection.js?v=20261220c"></script>
   <script src="js/deck-themes.js?v=20261220b"></script>
   <script src="vendor/gsap.min.js"></script>
   <script src="js/lobby-motion.js"></script>
