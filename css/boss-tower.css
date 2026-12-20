@@ -1,0 +1,585 @@
+/* ============================================================================
+   BOF BOSS TOWER (css/boss-tower.css)
+   หอคอยท้าดวลบอส 9 ชั้น · แผนที่ชั้นบอส · แบนเนอร์เปิดตัว · หน้าสรุปผลบอส
+   ============================================================================ */
+
+/* ป้ายจำนวนชั้นที่พิชิตบนเมนูล็อบบี้ */
+.bt-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 18px;
+  padding: 0 6px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: rgba(243, 201, 105, 0.16);
+  border: 1px solid rgba(243, 201, 105, 0.45);
+  color: #fde047;
+  font: 700 10.5px/1 var(--font-display, 'Kanit', sans-serif);
+}
+.bt-nav-badge.is-crown {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+  border-color: #fff3b0;
+}
+
+/* Modal หลักหอคอยบอส */
+.bt-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(980px, 95vw);
+  max-width: 95vw;
+  max-height: 92vh;
+  color: #f4f6ff;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  overflow: visible;
+}
+.bt-dialog::backdrop {
+  background: rgba(4, 6, 16, 0.84);
+  backdrop-filter: blur(8px);
+}
+
+.bt-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 90vh;
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(250, 204, 21, 0.14), transparent 62%),
+    radial-gradient(circle at 85% 90%, rgba(168, 85, 247, 0.14), transparent 55%),
+    linear-gradient(180deg, #0d1229 0%, #070a18 100%);
+  border: 1.5px solid rgba(243, 201, 105, 0.48);
+  box-shadow: 0 28px 84px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.bt-panel::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fde047, #fff8d6, #fde047, transparent);
+  pointer-events: none;
+}
+
+.bt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.bt-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fde047;
+  text-transform: uppercase;
+}
+.bt-head h2 {
+  margin: 2px 0 2px;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fff;
+}
+.bt-sub {
+  margin: 0;
+  font: 400 12.5px/1.4 var(--font-body, sans-serif);
+  color: #9aa3c7;
+}
+.bt-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.bt-prog-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(243, 201, 105, 0.42);
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffe8a3;
+}
+.bt-prog-chip b { color: #fff; }
+.bt-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.bt-close:hover { background: rgba(239, 68, 68, 0.28); border-color: #f87171; }
+
+/* แถบรางวัลใหญ่พิชิตครบ 9 ชั้น */
+.bt-grand-bar {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(16, 22, 48, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bt-grand-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.bt-grand-title { font-weight: 700; color: #fde047; }
+.bt-grand-reward { font-weight: 700; color: #e2e8f0; }
+.bt-grand-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.bt-grand-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #fde047, #f59e0b);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 2-Column Body: Floor Ladder + Selected Boss Stage */
+.bt-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+
+.bt-floor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+  max-height: 58vh;
+}
+
+.bt-floor-item {
+  display: grid;
+  grid-template-columns: 52px 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 20, 42, 0.82);
+  color: #f4f6ff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.bt-floor-item:hover {
+  transform: translateX(3px);
+  border-color: rgba(243, 201, 105, 0.5);
+  background: rgba(24, 31, 64, 0.92);
+}
+.bt-floor-item.is-selected {
+  border-color: var(--boss-c, #fde047);
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(18, 24, 52, 0.95) 60%);
+  box-shadow: 0 0 0 1px var(--boss-c, #fde047) inset, 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.bt-floor-item.is-frontier:not(.is-selected) {
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.bt-floor-item.is-locked { opacity: 0.62; }
+.bt-floor-item.is-final {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.16), rgba(18, 16, 40, 0.92) 65%);
+}
+
+.bt-fl-num {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--boss-c, #fde047);
+  text-align: center;
+}
+.bt-fl-thumb {
+  position: relative;
+  width: 44px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--boss-c, rgba(255, 255, 255, 0.25));
+  background: #090c1c;
+}
+.bt-fl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.bt-floor-item.is-locked .bt-fl-thumb img { filter: grayscale(0.85) brightness(0.45); }
+.bt-fl-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.bt-fl-meta { min-width: 0; }
+.bt-fl-meta strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-fl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+.bt-diff {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.bt-diff.is-easy   { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
+.bt-diff.is-normal { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+.bt-diff.is-hard   { background: rgba(239, 68, 68, 0.2);  color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
+
+.bt-status { font-size: 11px; font-weight: 700; }
+.bt-status.is-done { color: #4ade80; }
+.bt-status.is-now  { color: #fde047; }
+.bt-status.is-lock { color: #94a3b8; }
+
+.bt-fl-rew {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffe39a;
+  white-space: nowrap;
+}
+.bt-fl-rew small { color: #6ee7b7; font-size: 11px; }
+
+/* Right Panel: Selected Boss Detail */
+.bt-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in srgb, var(--boss-c, #fde047) 20%, transparent), transparent 65%),
+    rgba(11, 15, 34, 0.92);
+  border: 1px solid color-mix(in srgb, var(--boss-c, #fde047) 45%, rgba(255, 255, 255, 0.12));
+  overflow-y: auto;
+}
+
+.bt-boss-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bt-boss-art {
+  position: relative;
+  width: 108px;
+  aspect-ratio: 75 / 105;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--boss-c, #fde047);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 22px color-mix(in srgb, var(--boss-c, #fde047) 40%, transparent);
+}
+.bt-boss-art img { width: 100%; height: 100%; object-fit: cover; }
+.bt-boss-floor-pill {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-align: center;
+  background: rgba(6, 9, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe39a;
+}
+.bt-boss-head { min-width: 0; }
+.bt-boss-head h3 {
+  margin: 6px 0 4px;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #fff;
+}
+.bt-boss-deck {
+  margin: 0;
+  font-size: 12.5px;
+  color: #b4bddb;
+}
+.bt-boss-deck b { color: #f4f6ff; }
+
+.bt-quote {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border-left: 3px solid var(--boss-c, #fde047);
+  background: rgba(255, 255, 255, 0.045);
+  font: 500 13px/1.5 var(--font-body, sans-serif);
+  color: #e6ebff;
+}
+
+.bt-reward-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bt-reward-label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
+.bt-reward-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.bt-rpill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.bt-rpill.is-coin  { background: rgba(250, 204, 21, 0.16); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
+.bt-rpill.is-shard { background: rgba(168, 85, 247, 0.2); color: #ddd6fe; border: 1px solid rgba(196, 167, 255, 0.5); }
+
+.bt-my-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  font-size: 12px;
+  color: #cfe8ff;
+}
+.bt-link-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: rgba(14, 165, 233, 0.16);
+  color: #e0f2fe;
+  font: 700 11.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.bt-link-btn:hover { background: rgba(14, 165, 233, 0.3); }
+
+.bt-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #ffe39a 0%, #f59e0b 100%);
+  color: #1c1200;
+  font: 800 15.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+  transition: transform 0.15s, filter 0.15s;
+}
+.bt-cta:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+.bt-cta:disabled {
+  background: rgba(148, 163, 184, 0.22);
+  color: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* HUD ระหว่างดวล + แบนเนอร์เปิดตัวบอส */
+.bt-hud-pill {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(8, 11, 26, 0.88);
+  border: 1px solid var(--boss-c, #fde047);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  font: 600 12px var(--font-display, 'Kanit', sans-serif);
+  color: #fde047;
+  pointer-events: none;
+}
+.bt-hud-pill b { color: #fff; font-weight: 700; }
+
+.bt-intro-banner {
+  position: fixed;
+  left: 50%;
+  top: 66px;
+  transform: translate(-50%, -18px);
+  z-index: 950;
+  opacity: 0;
+  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.2, 0.95, 0.3, 1);
+  cursor: pointer;
+}
+.bt-intro-banner.is-in {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.bt-intro-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(460px, 92vw);
+  padding: 10px 15px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, rgba(13, 17, 38, 0.96), rgba(20, 14, 40, 0.96));
+  border: 1.5px solid var(--boss-c, #fde047);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78), 0 0 28px color-mix(in srgb, var(--boss-c, #fde047) 35%, transparent);
+  color: #fff;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+}
+.bt-intro-card img {
+  width: 48px;
+  height: 64px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1.5px solid var(--boss-c, #fde047);
+  flex-shrink: 0;
+}
+.bt-intro-txt small { display: block; font-size: 10.5px; color: #fde047; font-weight: 700; }
+.bt-intro-txt strong { display: block; font-size: 15px; margin: 1px 0 2px; }
+.bt-intro-txt p { margin: 0; font: 400 12.5px/1.35 var(--font-body, sans-serif); color: #dbe2ff; }
+
+/* หน้าสรุปผลหลังจบบอสไฟต์ */
+.bt-result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 6, 16, 0.84);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  color: #f4f6ff;
+}
+.bt-result-overlay.is-open { opacity: 1; }
+.bt-result-box {
+  width: min(480px, 94vw);
+  padding: 22px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, color-mix(in srgb, var(--boss-c, #fde047) 24%, transparent), transparent 65%),
+    linear-gradient(180deg, #101634 0%, #070a18 100%);
+  border: 1.5px solid var(--boss-c, #fde047);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bt-res-badge {
+  align-self: center;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+}
+.bt-result-overlay.is-lose .bt-res-badge {
+  background: linear-gradient(135deg, #f87171, #dc2626);
+  color: #fff;
+}
+.bt-res-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bt-res-hero img {
+  width: 72px;
+  height: 98px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid var(--boss-c, #fde047);
+  flex-shrink: 0;
+}
+.bt-res-hero small { display: block; font-size: 11.5px; color: #fde047; font-weight: 700; }
+.bt-res-hero h3 { margin: 2px 0 4px; font-size: 18px; color: #fff; }
+.bt-res-quote { margin: 0; font: 400 13px/1.45 var(--font-body, sans-serif); color: #dbe2ff; }
+.bt-res-rewards {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bt-res-rew-title { font-size: 13px; font-weight: 800; color: #fde047; }
+.bt-res-grand {
+  margin-top: 2px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.2), rgba(168, 85, 247, 0.22));
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff7cc;
+}
+.bt-res-note {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12.5px;
+  color: #cbd5e1;
+  text-align: center;
+}
+.bt-res-acts { display: flex; flex-direction: column; gap: 8px; }
+.bt-res-sub-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bt-ghost-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(160, 175, 255, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8eaf7;
+  font: 600 13.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+.bt-ghost-btn:hover { border-color: #fde047; }
+
+@media (max-width: 767px) {
+  .bt-body { grid-template-columns: 1fr; }
+  .bt-floor-list { max-height: 30vh; }
+}

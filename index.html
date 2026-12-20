@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
   <link rel="stylesheet" href="css/shop.css?v=20261220j">
   <link rel="stylesheet" href="css/pack-open.css?v=20261220j">
+  <link rel="stylesheet" href="css/boss-tower.css?v=20261220k">
   <link rel="stylesheet" href="css/collection.css?v=20261220f">
   <link rel="stylesheet" href="css/deck-themes.css?v=20261220b">
   <link rel="stylesheet" href="css/quests.css">
@@ -51,7 +52,7 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261220j">
+  <link rel="stylesheet" href="css/mobile.css?v=20261220k">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -92,6 +93,11 @@
     </div>
 
     <nav class="lb-menu" aria-label="เมนู">
+      <button type="button" id="nav-tower" class="lb-menu-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M9 21V9l3-5 3 5v12M7 11h10M10 15h4"/></svg>
+        <span>หอคอยบอส</span>
+        <span id="nav-tower-badge" class="bt-nav-badge">0/9</span>
+      </button>
       <a href="#" id="nav-shop" class="lb-menu-item">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span>ร้านค้า</span>
@@ -1173,6 +1179,7 @@
   <script src="js/howto-motion.js"></script>
   <script src="js/tutorial-coach.js"></script>
   <script src="js/quests.js"></script>
+  <script src="js/boss-tower.js?v=20261220k"></script>
   <script src="js/mobile.js"></script>
 </body>
 </html>
