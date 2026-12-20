@@ -17694,10 +17694,190 @@ function initDeckBuilderDragAndDrop() {
   }
 }
 
+function initDeckBuilderTouchGestures() {
+  const poolList = document.getElementById('main-pool-list');
+  const trayList = document.getElementById('deck-current-tray-list');
+
+  // 1. Mobile Pool Card: Long-press (180ms) + Drag (Pointer/Touch) -> Drop onto Bottom Bar or Deck Tab to Add
+  if (poolList && !poolList.dataset.touchDndBound) {
+    poolList.dataset.touchDndBound = '1';
+    let st = null;
+    const cleanup = () => {
+      if (!st) return;
+      if (st.timer) clearTimeout(st.timer);
+      if (st.ghost && st.ghost.parentNode) st.ghost.parentNode.removeChild(st.ghost);
+      if (st.item) st.item.classList.remove('is-dragging');
+      const bar = document.getElementById('deck-mobile-bottom-bar');
+      const tab = document.getElementById('btn-mobile-tab-deck');
+      if (bar) bar.classList.remove('db-touch-drop-ready', 'is-drop-hover');
+      if (tab) tab.classList.remove('db-touch-drop-ready', 'is-drop-hover');
+      window.removeEventListener('pointermove', onPoolMove);
+      window.removeEventListener('pointerup', onPoolUp);
+      window.removeEventListener('pointercancel', onPoolCancel);
+      st = null;
+    };
+    const hitTarget = (x, y) => {
+      const bar = document.getElementById('deck-mobile-bottom-bar');
+      if (bar && bar.style.display !== 'none') {
+        const r = bar.getBoundingClientRect();
+        if (r.width > 0 && y >= r.top - 18 && y <= r.bottom + 10 && x >= r.left && x <= r.right) return bar;
+      }
+      const tab = document.getElementById('btn-mobile-tab-deck');
+      if (tab) {
+        const r = tab.getBoundingClientRect();
+        if (r.width > 0 && y >= r.top - 10 && y <= r.bottom + 12 && x >= r.left - 8 && x <= r.right + 8) return tab;
+      }
+      return null;
+    };
+
+    const onPoolMove = (e) => {
+      if (!st || e.pointerId !== st.pointerId) return;
+      st.lastX = e.clientX;
+      st.lastY = e.clientY;
+      if (!st.active) {
+        if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) > 10) cleanup();
+        return;
+      }
+      if (st.ghost) st.ghost.style.transform = `translate3d(${e.clientX - 34}px, ${e.clientY - 54}px, 0)`;
+      const over = hitTarget(e.clientX, e.clientY);
+      const bar = document.getElementById('deck-mobile-bottom-bar');
+      const tab = document.getElementById('btn-mobile-tab-deck');
+      if (bar) bar.classList.toggle('is-drop-hover', over === bar);
+      if (tab) tab.classList.toggle('is-drop-hover', over === tab);
+    };
+
+    const finishPoolDrag = (e, cancelled) => {
+      if (!st || (e && e.pointerId !== st.pointerId)) return;
+      const cur = st;
+      if (e) { cur.lastX = e.clientX; cur.lastY = e.clientY; }
+      const over = (!cancelled && cur.active) ? hitTarget(cur.lastX, cur.lastY) : null;
+      if (cur.active && cur.item) {
+        cur.item.dataset.justTouchDragged = String(Date.now());
+      }
+      cleanup();
+      if (over && cur.card) {
+        if (deckBuilderTryAddCard(cur.card, cur.limit)) {
+          renderDeckBuilder();
+          const bar = document.getElementById('deck-mobile-bottom-bar');
+          if (bar) {
+            bar.classList.add('is-drop-success');
+            setTimeout(() => bar.classList.remove('is-drop-success'), 420);
+          }
+        }
+      }
+    };
+    const onPoolUp = (e) => finishPoolDrag(e, false);
+    const onPoolCancel = (e) => finishPoolDrag(e, true);
+
+    poolList.addEventListener('pointerdown', (e) => {
+      if (!window.isMobileUI || !window.isMobileUI() || e.button > 0) return;
+      if (e.target.closest && e.target.closest('.pool-step-btn')) return;
+      const item = e.target.closest && e.target.closest('.pool-item');
+      if (!item || item.classList.contains('is-restricted')) return;
+      const cardId = item.dataset.cardId;
+      const card = CARD_DATABASE.find(c => c.id === cardId);
+      if (!card) return;
+      const cardEl = item.querySelector('.card');
+      const limit = (cardEl && cardEl.dataset.allowedMax !== undefined)
+        ? Number(cardEl.dataset.allowedMax)
+        : getCardMaxCopies(card);
+      cleanup();
+      st = {
+        pointerId: e.pointerId, item, card, limit,
+        startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+        active: false, ghost: null, timer: null
+      };
+      window.addEventListener('pointermove', onPoolMove);
+      window.addEventListener('pointerup', onPoolUp);
+      window.addEventListener('pointercancel', onPoolCancel);
+      st.timer = setTimeout(() => {
+        if (!st) return;
+        st.active = true;
+        if (typeof hideCardTooltip === 'function') hideCardTooltip();
+        if (navigator.vibrate) { try { navigator.vibrate(14); } catch (_) {} }
+        st.item.classList.add('is-dragging');
+        const ghost = document.createElement('div');
+        ghost.className = 'db-touch-ghost';
+        ghost.innerHTML = `<img src="${st.card.image}" alt="" draggable="false"><span>+1</span>`;
+        ghost.style.transform = `translate3d(${st.lastX - 34}px, ${st.lastY - 54}px, 0)`;
+        document.body.appendChild(ghost);
+        st.ghost = ghost;
+        const bar = document.getElementById('deck-mobile-bottom-bar');
+        const tab = document.getElementById('btn-mobile-tab-deck');
+        if (bar) bar.classList.add('db-touch-drop-ready');
+        if (tab) tab.classList.add('db-touch-drop-ready');
+      }, 180);
+    });
+
+    // Lock touch scroll ONLY while active ghost drag is underway
+    poolList.addEventListener('touchmove', (e) => {
+      if (st && st.active) e.preventDefault();
+    }, { passive: false });
+  }
+
+  // 2. Mobile Deck Tray Row: Swipe Left (> 56px, Pointer/Touch) to Remove 1 Copy
+  if (trayList && !trayList.dataset.touchSwipeBound) {
+    trayList.dataset.touchSwipeBound = '1';
+    let sw = null;
+    const onSwipeMove = (e) => {
+      if (!sw || sw.aborted || e.pointerId !== sw.pointerId) return;
+      const dx = e.clientX - sw.startX;
+      const dy = e.clientY - sw.startY;
+      if (!sw.locked) {
+        if (Math.hypot(dx, dy) < 12) return;
+        if (dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          sw.locked = true;
+          sw.row.classList.add('is-swiping');
+        } else {
+          sw.aborted = true;
+          return;
+        }
+      }
+      sw.dx = Math.min(0, Math.max(-96, dx));
+      sw.row.style.transform = `translateX(${sw.dx}px)`;
+      sw.row.classList.toggle('is-swipe-removing', sw.dx <= -56);
+    };
+    const finishSwipe = (e, cancelled) => {
+      if (!sw || (e && e.pointerId !== sw.pointerId)) return;
+      const cur = sw;
+      sw = null;
+      window.removeEventListener('pointermove', onSwipeMove);
+      window.removeEventListener('pointerup', onSwipeUp);
+      window.removeEventListener('pointercancel', onSwipeCancel);
+      cur.row.style.transform = '';
+      cur.row.classList.remove('is-swiping', 'is-swipe-removing');
+      if (cur.locked) {
+        cur.row.dataset.justSwiped = String(Date.now());
+        if (!cancelled && cur.dx <= -56) {
+          if (deckBuilderTryRemoveOne(cur.cardId)) renderDeckBuilder();
+        }
+      }
+    };
+    const onSwipeUp = (e) => finishSwipe(e, false);
+    const onSwipeCancel = (e) => finishSwipe(e, true);
+
+    trayList.addEventListener('pointerdown', (e) => {
+      if (!window.isMobileUI || !window.isMobileUI() || e.button > 0) return;
+      if (e.target.closest && e.target.closest('.dlr-step-btn')) return;
+      const row = e.target.closest && e.target.closest('.deck-list-row-item');
+      if (!row || !row.dataset.cardId) return;
+      sw = { pointerId: e.pointerId, row, cardId: row.dataset.cardId, startX: e.clientX, startY: e.clientY, dx: 0, locked: false, aborted: false };
+      window.addEventListener('pointermove', onSwipeMove);
+      window.addEventListener('pointerup', onSwipeUp);
+      window.addEventListener('pointercancel', onSwipeCancel);
+    });
+
+    trayList.addEventListener('touchmove', (e) => {
+      if (sw && sw.locked) e.preventDefault();
+    }, { passive: false });
+  }
+}
+
 function ensureDeckBuilderFilterControls() {
   if (isDeckBuilderControlsBound) return;
   isDeckBuilderControlsBound = true;
   initDeckBuilderDragAndDrop();
+  initDeckBuilderTouchGestures();
 
   // Mobile nav tabs
   const tabColBtn = document.getElementById('btn-mobile-tab-collection');
@@ -18031,8 +18211,9 @@ function renderDeckCurrentTray() {
     const maxAllowed = getCardMaxCopies(card);
     const row = document.createElement('div');
     row.className = 'deck-list-row-item';
+    row.dataset.cardId = id;
     row.dataset.cardType = card.type;
-    row.draggable = true;
+    row.draggable = !(window.isMobileUI && window.isMobileUI());
     row.title = `ลากไปฝั่งคลังเพื่อนำออก · ชี้ดูสกิล · คลิกขวาดูใบใหญ่ · กด − / + ปรับจำนวน`;
 
     const typeText = card.type === 'Monster'
@@ -18084,6 +18265,7 @@ function renderDeckCurrentTray() {
     }
     row.onclick = (e) => {
       e.stopPropagation();
+      if (row.dataset.justSwiped && Date.now() - Number(row.dataset.justSwiped) < 350) return;
       if (deckBuilderTryRemoveOne(id)) renderDeckBuilder();
     };
     row.addEventListener('dragstart', (e) => {
@@ -18263,9 +18445,9 @@ function renderDeckBuilder() {
         const getLimit = () => (cardEl.dataset.allowedMax !== undefined ? Number(cardEl.dataset.allowedMax) : maxAllowed);
 
         if (!isRestricted) {
-          item.draggable = true;
+          item.draggable = !(window.isMobileUI && window.isMobileUI());
           item.addEventListener('dragstart', (e) => {
-            if (e.target && e.target.closest && e.target.closest('.pool-step-btn')) {
+            if ((window.isMobileUI && window.isMobileUI()) || (e.target && e.target.closest && e.target.closest('.pool-step-btn'))) {
               e.preventDefault();
               return;
             }
@@ -18285,6 +18467,7 @@ function renderDeckBuilder() {
         }
 
         cardEl.addEventListener('click', () => {
+          if (item.dataset.justTouchDragged && Date.now() - Number(item.dataset.justTouchDragged) < 350) return;
           const limit = getLimit();
           if (countInDeck < limit) {
             if (deckBuilderTryAddCard(card, limit)) renderDeckBuilder();
