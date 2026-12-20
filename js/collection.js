@@ -186,9 +186,11 @@
           <span class="col-name">${esc(c.name)}</span>
           <span class="col-meta">
             <i class="col-rar">${c.rarity}</i>
-            ${n
+            ${n >= max
               ? `<span class="col-own">×${Math.min(n, max)}</span>`
-              : `<button type="button" class="col-craft-go" data-craft-go="${c.id}" title="ไปหลอมการ์ดใบนี้ในร้านค้า">🧪 หลอม</button>`}
+              : (n > 0
+                ? `<span class="col-own-row"><span class="col-own">×${n}/${max}</span><button type="button" class="col-craft-go is-mini" data-craft-go="${c.id}" title="หลอมเพิ่มให้ครบ ${max} ใบ">🧪</button></span>`
+                : `<button type="button" class="col-craft-go" data-craft-go="${c.id}" title="ไปหลอมการ์ดใบนี้ในร้านค้า">🧪 หลอม</button>`)}
           </span>
         </div>`;
     }).join('');

@@ -17236,9 +17236,10 @@ function ensureDeckSlotsToolbar() {
       </div>
 
       <div class="deck-code-share-group">
-        <input type="text" id="input-deck-share-code" value="${currentCode}" placeholder="วางรหัสเด็ค (Deck Code) เช่น BOF1-L01-...">
+        <span class="deck-code-label">🔗 โค้ดเด็ค:</span>
+        <input type="text" id="input-deck-share-code" value="${currentCode}" placeholder="วางรหัสเด็ค (Deck Code) เช่น BOF1-L01-..." aria-label="รหัสเด็คสำหรับแชร์หรือนำเข้า">
         <button type="button" class="btn deck-code-btn is-copy" id="btn-copy-deck-code" title="คัดลอกรหัสเด็คส่งให้เพื่อน">📋 คัดลอกโค้ด</button>
-        <button type="button" class="btn deck-code-btn is-import" id="btn-import-deck-code" title="นำเข้าเด็คจากรหัสที่วาง">📥 นำเข้าโค้ด</button>
+        <button type="button" class="btn deck-code-btn is-import" id="btn-import-deck-code" title="นำเข้าเด็คจากรหัสที่วาง (หรือดึงจากคลิปบอร์ดอัตโนมัติ)">📥 นำเข้าโค้ด</button>
       </div>
     </div>
     <p id="deck-code-feedback" class="deck-code-feedback" style="display:none;"></p>
@@ -17295,21 +17296,64 @@ function ensureDeckSlotsToolbar() {
     };
   }
 
+  const codeInput = document.getElementById('input-deck-share-code');
+  const runDeckCodeImport = (rawStr) => {
+    try {
+      const decoded = decodeDeckCode(rawStr);
+      currentDeckConfig.leaderId = decoded.leaderId;
+      currentDeckConfig.mainDeck = [...decoded.mainDeck];
+      if (decoded.name) currentDeckConfig.name = decoded.name;
+      deckSlotsState.slots[deckSlotsState.activeSlot] = {
+        name: currentDeckConfig.name || `เด็คจัดเอง #${deckSlotsState.activeSlot + 1}`,
+        leaderId: currentDeckConfig.leaderId,
+        mainDeck: [...currentDeckConfig.mainDeck]
+      };
+      persistDeckSlotsState();
+      window.renderDeckBuilder();
+      showDeckBuilderFeedback('🎉 นำเข้า Deck Code สำเร็จ! โหลดการ์ดทั้ง 21 ใบเข้าสู่สล็อตนี้แล้ว');
+    } catch (err) {
+      showDeckBuilderFeedback(`❌ ${err.message || 'รหัสเด็คไม่ถูกต้อง'}`, true);
+    }
+  };
+
+  if (codeInput) {
+    codeInput.addEventListener('focus', () => {
+      setTimeout(() => { try { codeInput.select(); } catch (_) {} }, 0);
+    });
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runDeckCodeImport(codeInput.value.trim());
+      }
+    });
+  }
+
   const copyBtn = document.getElementById('btn-copy-deck-code');
   if (copyBtn) {
     copyBtn.onclick = () => {
       const codeStr = encodeDeckCode(currentDeckConfig);
-      const codeInput = document.getElementById('input-deck-share-code');
       if (codeInput) codeInput.value = codeStr;
+      const markCopied = () => {
+        copyBtn.classList.add('is-copied');
+        copyBtn.textContent = '✅ คัดลอกแล้ว';
+        clearTimeout(copyBtn._copiedTimer);
+        copyBtn._copiedTimer = setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyBtn.textContent = '📋 คัดลอกโค้ด';
+        }, 1600);
+      };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(codeStr).then(() => {
+          markCopied();
           showDeckBuilderFeedback(`✅ คัดลอก Deck Code "${codeStr}" แล้ว! ส่งให้เพื่อนวางในช่องนำเข้าได้เลย`);
         }).catch(() => {
           if (codeInput) { codeInput.select(); document.execCommand('copy'); }
+          markCopied();
           showDeckBuilderFeedback(`✅ คัดลอก Deck Code แล้ว!`);
         });
       } else {
         if (codeInput) { codeInput.select(); document.execCommand('copy'); }
+        markCopied();
         showDeckBuilderFeedback(`✅ คัดลอก Deck Code แล้ว!`);
       }
     };
@@ -17317,25 +17361,26 @@ function ensureDeckSlotsToolbar() {
 
   const importBtn = document.getElementById('btn-import-deck-code');
   if (importBtn) {
-    importBtn.onclick = () => {
-      const codeInput = document.getElementById('input-deck-share-code');
+    importBtn.onclick = async () => {
       const raw = codeInput ? codeInput.value.trim() : '';
-      try {
-        const decoded = decodeDeckCode(raw);
-        currentDeckConfig.leaderId = decoded.leaderId;
-        currentDeckConfig.mainDeck = [...decoded.mainDeck];
-        if (decoded.name) currentDeckConfig.name = decoded.name;
-        deckSlotsState.slots[deckSlotsState.activeSlot] = {
-          name: currentDeckConfig.name || `เด็คจัดเอง #${deckSlotsState.activeSlot + 1}`,
-          leaderId: currentDeckConfig.leaderId,
-          mainDeck: [...currentDeckConfig.mainDeck]
-        };
-        persistDeckSlotsState();
-        window.renderDeckBuilder();
-        showDeckBuilderFeedback('🎉 นำเข้า Deck Code สำเร็จ! โหลดการ์ดทั้ง 21 ใบเข้าสู่สล็อตนี้แล้ว');
-      } catch (err) {
-        showDeckBuilderFeedback(`❌ ${err.message || 'รหัสเด็คไม่ถูกต้อง'}`, true);
+      const ownCode = encodeDeckCode(currentDeckConfig);
+      // ถ้าผู้ใช้ยังไม่ได้วางโค้ดใหม่ (ช่องยังเป็นโค้ดเด็คปัจจุบันหรือว่าง) ลองอ่านจากคลิปบอร์ดให้อัตโนมัติ
+      if ((!raw || raw === ownCode) && navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const clip = (await navigator.clipboard.readText() || '').trim();
+          if (clip && clip !== ownCode && /^BOF1-|^B[A-Za-z0-9+/=_-]{8,}/.test(clip)) {
+            if (codeInput) codeInput.value = clip;
+            runDeckCodeImport(clip);
+            return;
+          }
+        } catch (_) {}
+        if (!raw) {
+          if (codeInput) codeInput.focus();
+          showDeckBuilderFeedback('📋 วางโค้ดเด็คของเพื่อนในช่องนี้ แล้วกด "นำเข้าโค้ด" หรือกด Enter', true);
+          return;
+        }
       }
+      runDeckCodeImport(raw);
     };
   }
 }
@@ -17557,9 +17602,102 @@ function switchDeckBuilderMobileTab(tab) {
   }
 }
 
+let deckBuilderDrag = null;
+
+function clearDeckBuilderDragUI() {
+  deckBuilderDrag = null;
+  const modal = document.getElementById('deck-builder-modal');
+  if (!modal) return;
+  modal.querySelectorAll('.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+  modal.querySelectorAll('.db-dnd-active-add, .db-dnd-active-remove, .is-drop-hover').forEach(el => {
+    el.classList.remove('db-dnd-active-add', 'db-dnd-active-remove', 'is-drop-hover');
+  });
+}
+
+function initDeckBuilderDragAndDrop() {
+  const deckPanel = document.querySelector('#deck-builder-modal .deck-current-cards-panel');
+  const poolCol = document.querySelector('#deck-builder-modal .deck-builder-right-col');
+  const parsePayload = (e) => {
+    if (deckBuilderDrag) return deckBuilderDrag;
+    try {
+      const raw = e.dataTransfer && (e.dataTransfer.getData('application/x-bof-card') || e.dataTransfer.getData('text/plain'));
+      if (!raw) return null;
+      const [mode, cardId, maxStr] = String(raw).split(':');
+      if ((mode === 'add' || mode === 'remove') && cardId) {
+        return { mode, cardId, maxAllowed: maxStr ? Number(maxStr) : undefined };
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  if (deckPanel && !deckPanel.dataset.dndBound) {
+    deckPanel.dataset.dndBound = '1';
+    let addHoverDepth = 0;
+    deckPanel.addEventListener('dragenter', (e) => {
+      if (!deckBuilderDrag || deckBuilderDrag.mode !== 'add') return;
+      e.preventDefault();
+      addHoverDepth++;
+      deckPanel.classList.add('is-drop-hover');
+    });
+    deckPanel.addEventListener('dragover', (e) => {
+      if (!deckBuilderDrag || deckBuilderDrag.mode !== 'add') return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      deckPanel.classList.add('is-drop-hover');
+    });
+    deckPanel.addEventListener('dragleave', () => {
+      addHoverDepth = Math.max(0, addHoverDepth - 1);
+      if (addHoverDepth === 0) deckPanel.classList.remove('is-drop-hover');
+    });
+    deckPanel.addEventListener('drop', (e) => {
+      addHoverDepth = 0;
+      const payload = parsePayload(e);
+      clearDeckBuilderDragUI();
+      if (!payload || payload.mode !== 'add') return;
+      e.preventDefault();
+      const card = CARD_DATABASE.find(c => c.id === payload.cardId);
+      if (card && deckBuilderTryAddCard(card, payload.maxAllowed)) {
+        renderDeckBuilder();
+      }
+    });
+  }
+
+  if (poolCol && !poolCol.dataset.dndBound) {
+    poolCol.dataset.dndBound = '1';
+    let remHoverDepth = 0;
+    poolCol.addEventListener('dragenter', (e) => {
+      if (!deckBuilderDrag || deckBuilderDrag.mode !== 'remove') return;
+      e.preventDefault();
+      remHoverDepth++;
+      poolCol.classList.add('is-drop-hover');
+    });
+    poolCol.addEventListener('dragover', (e) => {
+      if (!deckBuilderDrag || deckBuilderDrag.mode !== 'remove') return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      poolCol.classList.add('is-drop-hover');
+    });
+    poolCol.addEventListener('dragleave', () => {
+      remHoverDepth = Math.max(0, remHoverDepth - 1);
+      if (remHoverDepth === 0) poolCol.classList.remove('is-drop-hover');
+    });
+    poolCol.addEventListener('drop', (e) => {
+      remHoverDepth = 0;
+      const payload = parsePayload(e);
+      clearDeckBuilderDragUI();
+      if (!payload || payload.mode !== 'remove') return;
+      e.preventDefault();
+      if (deckBuilderTryRemoveOne(payload.cardId)) {
+        renderDeckBuilder();
+      }
+    });
+  }
+}
+
 function ensureDeckBuilderFilterControls() {
   if (isDeckBuilderControlsBound) return;
   isDeckBuilderControlsBound = true;
+  initDeckBuilderDragAndDrop();
 
   // Mobile nav tabs
   const tabColBtn = document.getElementById('btn-mobile-tab-collection');
@@ -17894,7 +18032,8 @@ function renderDeckCurrentTray() {
     const row = document.createElement('div');
     row.className = 'deck-list-row-item';
     row.dataset.cardType = card.type;
-    row.title = `ชี้ดูสกิล · คลิกขวาดูใบใหญ่ · กด − / + ปรับจำนวน`;
+    row.draggable = true;
+    row.title = `ลากไปฝั่งคลังเพื่อนำออก · ชี้ดูสกิล · คลิกขวาดูใบใหญ่ · กด − / + ปรับจำนวน`;
 
     const typeText = card.type === 'Monster'
       ? `⚔️ พลัง ${card.power !== undefined ? card.power : 0}`
@@ -17902,7 +18041,7 @@ function renderDeckCurrentTray() {
 
     row.innerHTML = `
       <div class="dlr-left">
-        <img src="${card.image}" alt="${card.name}" class="dlr-thumb">
+        <img src="${card.image}" alt="${card.name}" class="dlr-thumb" draggable="false">
         <div class="dlr-meta">
           <div class="dlr-name">${card.name}</div>
           <div class="dlr-type-power">
@@ -17947,6 +18086,23 @@ function renderDeckCurrentTray() {
       e.stopPropagation();
       if (deckBuilderTryRemoveOne(id)) renderDeckBuilder();
     };
+    row.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.dlr-step-btn')) {
+        e.preventDefault();
+        return;
+      }
+      if (typeof hideCardTooltip === 'function') hideCardTooltip();
+      deckBuilderDrag = { mode: 'remove', cardId: id };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('application/x-bof-card', `remove:${id}`);
+        e.dataTransfer.setData('text/plain', `remove:${id}`);
+      }
+      row.classList.add('is-dragging');
+      const poolCol = document.querySelector('#deck-builder-modal .deck-builder-right-col');
+      if (poolCol) poolCol.classList.add('db-dnd-active-remove');
+    });
+    row.addEventListener('dragend', () => clearDeckBuilderDragUI());
 
     trayList.appendChild(row);
   });
@@ -18102,8 +18258,31 @@ function renderDeckBuilder() {
         item.className = `pool-item ${isRestricted ? 'is-restricted' : ''} ${countInDeck > 0 ? 'in-deck' : ''} ${countInDeck >= maxAllowed ? 'is-maxed' : ''}`;
         item.dataset.cardId = card.id;
         const cardEl = createCardElement(card, null);
+        cardEl.querySelectorAll('img').forEach(img => { img.draggable = false; });
 
         const getLimit = () => (cardEl.dataset.allowedMax !== undefined ? Number(cardEl.dataset.allowedMax) : maxAllowed);
+
+        if (!isRestricted) {
+          item.draggable = true;
+          item.addEventListener('dragstart', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.pool-step-btn')) {
+              e.preventDefault();
+              return;
+            }
+            if (typeof hideCardTooltip === 'function') hideCardTooltip();
+            const limit = getLimit();
+            deckBuilderDrag = { mode: 'add', cardId: card.id, maxAllowed: limit };
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'copy';
+              e.dataTransfer.setData('application/x-bof-card', `add:${card.id}:${limit}`);
+              e.dataTransfer.setData('text/plain', `add:${card.id}:${limit}`);
+            }
+            item.classList.add('is-dragging');
+            const deckPanel = document.querySelector('#deck-builder-modal .deck-current-cards-panel');
+            if (deckPanel) deckPanel.classList.add('db-dnd-active-add');
+          });
+          item.addEventListener('dragend', () => clearDeckBuilderDragUI());
+        }
 
         cardEl.addEventListener('click', () => {
           const limit = getLimit();

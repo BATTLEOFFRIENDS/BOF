@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Yellowtail&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
   <!-- ตัวตรวจมือถือตัวเดียวของทั้งเกม: CSS/JS มือถือทั้งหมดอิง html.is-mobile (PC ไม่มีคลาสนี้) -->
   <script>(function(){var h=document.documentElement,q=[matchMedia("(max-width: 768px)"),matchMedia("(pointer: coarse) and (max-height: 500px)")];function u(fromEvt){var prev=h.classList.contains("is-mobile"),next=q[0].matches||q[1].matches;h.classList.toggle("is-mobile",next);if(fromEvt&&prev!==next&&typeof renderGame==="function"&&typeof gameState!=="undefined"&&gameState.player)renderGame()}u(false);q.forEach(function(m){var fn=function(){u(true)};m.addEventListener?m.addEventListener("change",fn):m.addListener(fn)});window.isMobileUI=function(){return h.classList.contains("is-mobile")}})();</script>
-  <link rel="stylesheet" href="css/style.css?v=20261220d">
+  <link rel="stylesheet" href="css/style.css?v=20261220f">
   <link rel="stylesheet" href="css/holo.css?v=20261219a">
   <link rel="stylesheet" href="css/lobby-motion.css">
   <link rel="stylesheet" href="css/ui-motion.css?v=20261116b">
@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="css/auth.css?v=20261116b">
   <link rel="stylesheet" href="css/shop.css?v=20261219m">
   <link rel="stylesheet" href="css/pack-open.css?v=20261127c">
-  <link rel="stylesheet" href="css/collection.css?v=20261220c">
+  <link rel="stylesheet" href="css/collection.css?v=20261220f">
   <link rel="stylesheet" href="css/deck-themes.css?v=20261220b">
   <link rel="stylesheet" href="css/quests.css">
   <link rel="stylesheet" href="css/bof-fx.css?v=20261122b">
@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261220d">
+  <link rel="stylesheet" href="css/mobile.css?v=20261220f">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -896,7 +896,7 @@
     <div class="deck-builder-box">
       <div class="deck-builder-header">
         <div class="db-header-title">
-          <h2>🃏 จัดเด็คของคุณ <span class="dbt-hint">(กติกา 21 ใบ)</span></h2>
+          <h2><svg class="db-h2-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M10 2h8a2 2 0 0 1 2 2v12"/><path d="M12 10l2 2-2 2-2-2z" fill="currentColor"/></svg> จัดเด็คของคุณ <span class="dbt-hint">(กติกา 21 ใบ)</span></h2>
           <p class="db-header-sub">
             เลือก Leader 1 ใบ และการ์ดในเด็ค 20 ใบ (ชื่อซ้ำได้สูงสุด 2 ใบ · ชี้การ์ดเพื่อส่องสกิล / คลิกขวาดูใบใหญ่)
           </p>
@@ -979,7 +979,7 @@
               </div>
             </div>
             <div class="deck-card-list-hint">
-              💡 กด <b>+ / −</b> ปรับจำนวน · ชี้การ์ดเพื่อส่องสกิล
+              💡 ลากการ์ดเข้า/ออก · กด <b>+ / −</b> ปรับจำนวน · ชี้ส่องสกิล
             </div>
             <div id="deck-current-tray-list" class="deck-current-list-items"></div>
             <button type="button" class="btn deck-mobile-go-collection-btn" id="btn-mobile-go-collection">
@@ -1129,7 +1129,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261219d"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261220c"></script>
+  <script src="js/game.js?v=20261220e"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1146,7 +1146,7 @@
   <script src="js/lobby.js?v=20261219b"></script>
   <script src="js/auth.js?v=20261127a"></script>
   <script src="js/shop.js?v=20261220c"></script>
-  <script src="js/collection.js?v=20261220c"></script>
+  <script src="js/collection.js?v=20261220e"></script>
   <script src="js/deck-themes.js?v=20261220b"></script>
   <script src="vendor/gsap.min.js"></script>
   <script src="js/lobby-motion.js"></script>
