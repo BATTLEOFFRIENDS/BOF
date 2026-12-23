@@ -1,0 +1,552 @@
+/* ============================================================================
+   BOF LETHAL PUZZLES (css/puzzles.css)
+   หน้าต่างเลือกโจทย์ปิดเกม 1 เทิร์น · รายการในแท็บวิธีเล่น · HUD ระหว่างแก้โจทย์ · หน้าสรุปผล
+   ============================================================================ */
+
+/* การ์ดโหมดโจทย์ปิดเกมในหน้าต่าง "เลือกโหมดการเล่น" (#lb-mode-dialog) */
+.lb-mode-puzzle {
+  grid-column: 1 / -1;
+  min-height: 108px !important;
+  padding: 16px 20px 16px 82px !important;
+  justify-content: center !important;
+  background:
+    radial-gradient(ellipse 65% 80% at 90% 15%, rgba(168, 85, 247, 0.24), transparent 62%),
+    linear-gradient(135deg, #27174d 0%, #17163b 55%, #0e1430 100%) !important;
+  border-color: rgba(192, 132, 252, 0.45) !important;
+}
+.lb-mode-puzzle .lb-mode-icon {
+  top: 50%;
+  left: 18px;
+  transform: translateY(-50%);
+  color: #c084fc;
+}
+.pz-mode-badge {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(10, 12, 28, 0.76);
+  border: 1px solid rgba(192, 132, 252, 0.6);
+  color: #e9d5ff;
+  font: 800 12px/1 var(--font-display, 'Kanit', sans-serif);
+}
+.pz-mode-badge.is-crown {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+  border-color: #fff3b0;
+}
+
+/* Modal หน้าต่างเลือกโจทย์ (#bof-puzzle-dialog) */
+.pz-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(920px, 95vw);
+  max-width: 95vw;
+  max-height: 92vh;
+  color: #f4f6ff;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  overflow: visible;
+}
+.pz-dialog::backdrop {
+  background: rgba(4, 6, 16, 0.84);
+  backdrop-filter: blur(8px);
+}
+.pz-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 90vh;
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 0%, rgba(168, 85, 247, 0.18), transparent 62%),
+    radial-gradient(circle at 85% 90%, rgba(243, 201, 105, 0.12), transparent 55%),
+    linear-gradient(180deg, #0f132e 0%, #070a18 100%);
+  border: 1.5px solid rgba(192, 132, 252, 0.48);
+  box-shadow: 0 28px 84px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.pz-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.pz-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #c084fc;
+}
+.pz-head h2 { margin: 2px 0; font-size: 22px; line-height: 1.2; color: #fff; }
+.pz-sub { margin: 0; font: 400 12.5px/1.4 var(--font-body, sans-serif); color: #9aa3c7; }
+.pz-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.pz-close:hover { background: rgba(239, 68, 68, 0.3); border-color: #f87171; }
+.pz-body {
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* แถบความคืบหน้า + ตัวกรอง + การ์ดโจทย์ (ใช้ทั้งใน Modal และแท็บ 4 ของ How-to) */
+.pz-grand-bar {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(16, 20, 46, 0.82);
+  border: 1px solid rgba(192, 132, 252, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pz-grand-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.pz-grand-title { color: #e9d5ff; font-weight: 600; }
+.pz-grand-title b { color: #fde047; }
+.pz-grand-rew { font-weight: 700; color: #fde68a; font-size: 12.5px; }
+.pz-grand-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.pz-grand-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a855f7, #38bdf8, #fde047);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pz-fbtn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 20, 42, 0.82);
+  color: #cbd5e1;
+  font: 600 12.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pz-fbtn:hover { border-color: rgba(243, 201, 105, 0.55); color: #fff; }
+.pz-fbtn.is-active {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1a1204;
+  border-color: transparent;
+}
+
+.pz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.pz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 16px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--pz-c, #a855f7) 14%, transparent), transparent 55%),
+    rgba(16, 21, 46, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.pz-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--pz-c, #fde047);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+.pz-card.is-cleared {
+  border-color: rgba(74, 222, 128, 0.42);
+}
+.pz-card-top {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+.pz-avatar {
+  position: relative;
+  width: 50px;
+  height: 66px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1.5px solid var(--pz-c, #fde047);
+  background: #090c1c;
+  flex-shrink: 0;
+}
+.pz-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.pz-num {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(8, 10, 26, 0.86);
+  color: #fde047;
+  font: 800 10.5px/1.2 var(--font-display, 'Kanit', sans-serif);
+}
+.pz-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.pz-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pz-diff {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 700 10.5px/1.35 var(--font-display, 'Kanit', sans-serif);
+}
+.pz-diff.is-easy { background: rgba(74, 222, 128, 0.18); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.4); }
+.pz-diff.is-normal { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.4); }
+.pz-diff.is-hard { background: rgba(248, 113, 113, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+.pz-deck-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 600 10.5px/1.35 var(--font-display, 'Kanit', sans-serif);
+  background: color-mix(in srgb, var(--pz-c, #a855f7) 22%, transparent);
+  color: #f8fafc;
+}
+.pz-clear-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 700 10.5px/1.35 var(--font-display, 'Kanit', sans-serif);
+  background: rgba(34, 197, 94, 0.24);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.55);
+}
+.pz-title { margin: 1px 0 0; font: 700 15px/1.25 var(--font-display, 'Kanit', sans-serif); color: #fff; }
+.pz-goal { margin: 0; font-size: 12px; color: #fde68a; font-weight: 600; }
+.pz-summary {
+  margin: 0;
+  font: 400 12px/1.45 var(--font-body, sans-serif);
+  color: #cbd5e1;
+  flex: 1;
+}
+.pz-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pz-rew-mini { font-size: 11.5px; font-weight: 700; color: #fde68a; }
+.pz-play-btn {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 0;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+  font: 800 12.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.pz-play-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+/* ---------------- HUD ระหว่างแก้โจทย์ (ใช้ได้ทั้ง 2D, 3D และมือถือ โดยไม่ทับลีดเดอร์/แถบหัว) ---------------- */
+.pz-hud {
+  position: fixed;
+  top: auto;
+  bottom: 12px;
+  left: 14px;
+  z-index: 260;
+  width: min(390px, calc(100vw - 28px));
+  padding: 8px 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--pz-c, #a855f7) 22%, transparent), transparent 58%),
+    linear-gradient(160deg, rgba(13, 18, 38, 0.96), rgba(7, 10, 24, 0.96));
+  border: 1.5px solid color-mix(in srgb, var(--pz-c, #fde047) 68%, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  color: #f8fafc;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-battle-view="3d"]:not(.is-mobile) .pz-hud {
+  top: 62px;
+  bottom: auto;
+  left: 14px;
+  width: min(410px, 36vw);
+}
+html[data-battle-view="2d"]:not(.is-mobile) .pz-hud {
+  flex-direction: column-reverse;
+}
+.pz-hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pz-hud-title-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pz-hud-pill {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pz-c, #a855f7);
+  color: #0e1022;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pz-hud-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pz-hud-diff { display: none; }
+.pz-hud-diff.is-easy { color: #86efac; }
+.pz-hud-diff.is-normal { color: #fde68a; }
+.pz-hud-diff.is-hard { color: #fca5a5; }
+.pz-hud-chev { flex-shrink: 0; color: #94a3b8; font-size: 12px; }
+
+.pz-hud-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.pz-hbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font: 700 11.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pz-hbtn.is-hint { border-color: rgba(253, 224, 71, 0.5); background: rgba(250, 204, 21, 0.16); color: #fde68a; }
+.pz-hbtn.is-reset { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.14); color: #bae6fd; }
+.pz-hbtn.is-exit { border-color: rgba(248, 113, 113, 0.45); background: rgba(239, 68, 68, 0.16); color: #fecaca; }
+.pz-hbtn:hover { filter: brightness(1.15); }
+
+.pz-hud-goal {
+  font: 400 12px/1.35 var(--font-body, sans-serif);
+  color: #fde68a;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.22);
+}
+.pz-hud.is-collapsed .pz-hud-goal,
+.pz-hud.is-collapsed .pz-hud-hints { display: none; }
+
+.pz-hud-hints {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(8, 11, 26, 0.9);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pz-hud-hints[hidden] { display: none; }
+.pz-hint-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 400 12px/1.45 var(--font-body, sans-serif);
+  color: #e2e8f0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.pz-hint-list b { color: #fde047; }
+.pz-hint-empty { margin: 0; font-size: 12px; color: #94a3b8; }
+.pz-hint-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pz-hint-more {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+  font: 800 11.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+.pz-hint-max { font-size: 11.5px; color: #86efac; font-weight: 700; }
+.pz-hint-close {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #cbd5e1;
+  font: 600 11.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+
+/* ---------------- หน้าสรุปผลหลังจบโจทย์ ---------------- */
+.pz-result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 6, 16, 0.84);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  color: #f4f6ff;
+}
+.pz-result-overlay.is-open { opacity: 1; }
+.pz-result-box {
+  width: min(460px, 94vw);
+  padding: 22px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, color-mix(in srgb, var(--pz-c, #a855f7) 26%, transparent), transparent 65%),
+    linear-gradient(180deg, #101634 0%, #070a18 100%);
+  border: 1.5px solid var(--pz-c, #fde047);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pz-res-badge {
+  align-self: center;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+}
+.pz-result-overlay.is-fail .pz-res-badge {
+  background: linear-gradient(135deg, #fb7185, #dc2626);
+  color: #fff;
+}
+.pz-res-hero { display: flex; align-items: center; gap: 14px; }
+.pz-res-hero img {
+  width: 66px;
+  height: 90px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid var(--pz-c, #fde047);
+  flex-shrink: 0;
+}
+.pz-res-hero small { display: block; font-size: 11.5px; color: #e9d5ff; font-weight: 700; }
+.pz-res-hero h3 { margin: 2px 0 4px; font-size: 18px; color: #fff; }
+.pz-res-goal { margin: 0; font-size: 12.5px; color: #fde68a; }
+.pz-res-rewards {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(250, 204, 21, 0.09);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pz-res-rew-title { font-size: 13px; font-weight: 800; color: #fde047; }
+.pz-res-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pz-rpill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pz-rpill.is-coin { background: rgba(250, 204, 21, 0.2); color: #fde68a; border: 1px solid rgba(250, 204, 21, 0.5); }
+.pz-rpill.is-shard { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.5); }
+.pz-res-grand {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(168, 85, 247, 0.24));
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff7cc;
+}
+.pz-res-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  font: 400 13px/1.45 var(--font-body, sans-serif);
+  color: #e2e8f0;
+  text-align: center;
+}
+.pz-res-acts { display: flex; flex-direction: column; gap: 8px; }
+.pz-cta {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1200;
+  font: 800 14.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+.pz-hint-cta {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  background: rgba(168, 85, 247, 0.2);
+  color: #e9d5ff;
+  font: 700 13.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+.pz-res-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pz-ghost-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(160, 175, 255, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8eaf7;
+  font: 600 13.5px var(--font-display, 'Kanit', sans-serif);
+  cursor: pointer;
+}
+.pz-ghost-btn:hover { border-color: #fde047; }
+
+@media (max-width: 720px) {
+  .pz-grid { grid-template-columns: 1fr; }
+}

@@ -108,13 +108,45 @@
       if (pane) paneIn(pane);
     })));
   }
+  // ---------- รองรับแท็บที่ 4 (#howto-pane-puzzles) + คืนหน้าต่างหลังปิดดูการ์ดใบใหญ่ ----------
+  const puzzlePane = document.getElementById('howto-pane-puzzles');
+  function syncExtraPanes(targetKey) {
+    if (puzzlePane) puzzlePane.style.display = targetKey === 'puzzles' ? 'block' : 'none';
+    if (targetKey === 'puzzles' && window.BOFPuzzles && typeof window.BOFPuzzles.renderEmbedded === 'function') {
+      window.BOFPuzzles.renderEmbedded();
+    }
+  }
+  $$('.lb-howto-tab').forEach(t => t.addEventListener('click', () => {
+    syncExtraPanes(t.getAttribute('data-howto-tab') || 'rules');
+  }));
+
+  // เมื่อแตะการ์ดหลักในแท็บคอมโบเพื่อดูการ์ดใบใหญ่ (.holo-inspect จาก js/holo.js) → พอปิดให้กลับมาเปิดหน้าวิธีเล่นต่อ
+  let reopenAfterDetail = false;
+  dlg.addEventListener('click', e => {
+    if (e.target.closest('[data-preview-cid]')) reopenAfterDetail = true;
+  }, true);
+  let wasHoloOpen = document.body.classList.contains('holo-inspecting');
+  new MutationObserver(() => {
+    const isHoloOpen = document.body.classList.contains('holo-inspecting');
+    if (wasHoloOpen && !isHoloOpen && reopenAfterDetail) {
+      reopenAfterDetail = false;
+      if (!dlg.open) {
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        else dlg.setAttribute('open', '');
+      }
+    }
+    wasHoloOpen = isHoloOpen;
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   function paneIn(pane) {
     if (pane.id === 'howto-pane-combos') {
       requestAnimationFrame(() => { syncArrows(); centerActive(false); });
       flowIn($$('.lb-combo-deck-pill', pane), { y: 10, stagger: .04 });
       flowIn($$('#howto-combo-content > *', pane).slice(0, 2), { delay: .12 });
+    } else if (pane.id === 'howto-pane-puzzles') {
+      flowIn($$('.pz-card, .pz-grand-bar', pane), { y: 12, stagger: .035 });
     } else {
-      flowIn($$('.lb-steps > li, .lb-zone-guide-card, .lb-howto-tutorial-banner', pane), { stagger: .05 });
+      flowIn($$('.hw-flow-bar, .hw-rule-card, .hw-skill-legend, .hw-board-map, .lb-zone-guide-card, .lb-howto-tutorial-banner', pane), { stagger: .045 });
     }
   }
 
@@ -172,7 +204,15 @@
       gsap.to(dlg, { scrollTop: top, duration: .7, ease: E.fly || 'power3.inOut', overwrite: 'auto', onComplete: spot });
     }, 380);
   }
-  window.BOFHowto = { focusCombo };
+  function openTab(key) {
+    const tabBtn = dlg.querySelector(`[data-howto-tab="${key}"]`);
+    if (tabBtn) tabBtn.click();
+    if (!dlg.open) {
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else dlg.setAttribute('open', '');
+    }
+  }
+  window.BOFHowto = { focusCombo, openTab };
 
   // ---------- เลื่อนลง: การ์ดคอมโบลอยขึ้นตอนเข้ามาในจอครั้งแรก ----------
   if (!reduce && 'IntersectionObserver' in window && content) {

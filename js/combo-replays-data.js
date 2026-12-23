@@ -136,7 +136,7 @@ window.BOF_COMBO_REPLAYS = {
     steps: [
       { say: 'ลง <b>แอสโมดิวส์</b> → ดูการ์ด 3 ใบบนสุดของกอง', act: [['summon', 'DMM05', 1], ['reveal', 'DMM01', 'DMS02', 'DMS01']] },
       { say: 'เจอ <b>สัญญาปีศาจ</b> → ส่งเข้ามิติมืด! ปีศาจทุกตัวบนสนาม +1', act: [['toVoid', 'DMS01'], ['meter', 13], ['toDeck', 'DMM01'], ['&toDeck', 'DMS02'], ['power', 'DMM07', 3], ['&power', 'DMM05', 2]] },
-      { say: 'สั่ง <b>เบลเฟกอร์</b> โจมตีลีดเดอร์คู่ต่อสู้', act: [['attack', 'DMM07', 'L06'], ['hp', 'opp', 3]] },
+      { say: 'สั่ง <b>เบลเฟกอร์</b> โจมตีลีดเดอร์คู่ต่อสู้', act: [['attack', 'DMM07', 'L06'], ['hp', 'opp', 5]] },
       { say: 'โจมตีสำเร็จ → การ์ดบนสุดของทั้ง 2 ฝั่งเข้ามิติมืด', act: [['toVoid', 'DMM03#d'], ['meter', 15]] },
       { say: '<b>ดินแดนปีศาจ</b> ในมิติมืด: ครบ 15 ใบ ชนะทันที!', act: [['banner', 'ครบ 15 ใบ!']] }
     ],
@@ -216,14 +216,14 @@ window.BOF_COMBO_REPLAYS = {
 
   // ==================== เด็ครางดาว (L08) ====================
   rangdao_sunday_himeko: {
-    setup: { meLeader: 'L08', oppLeader: 'L01', me: ['RD05', null, null], hand: ['RD07'], meGrave: ['RD01'], opp: ['M02', null, null], hp: { opp: 3 } },
+    setup: { meLeader: 'L08', oppLeader: 'L01', me: ['RD05', null, null], hand: ['RD07'], meGrave: ['RD01'], opp: ['M02', null, null], hp: { opp: 1 } },
     steps: [
       { say: 'แตะ <b>HIMEKO</b> บนสนามเพื่อใช้สกิลทำลายยูนิต', act: [['tap', 'RD05'], ['seal', 'RD05']] },
       { say: 'ทิ้ง <b>SUNDAY</b> จากบนมือลงนรก เป็นค่าใช้สกิล', act: [['discard', 'RD07']] },
       { say: 'ทำลายยูนิตของฝ่ายตรงข้าม 1 ใบ!', act: [['target', 'M02'], ['beam', 'RD05', 'M02'], ['destroy', 'M02']] },
       { say: 'สกิลออโต้ <b>SUNDAY</b> ทำงาน: นำ <b>TRAILBLAZER</b> จากนรกกลับขึ้นมือ!', act: [['toHand', 'RD01']] },
       { say: 'Sunday อยู่ในนรก มอบพลังโจมตีต่อเนื่องให้ Himeko +1 (กลายเป็น <b>3</b>)!', act: [['power', 'RD05', 3], ['glow', 'RD05']] },
-      { say: 'สั่ง Himeko Power 3 โจมตีใส่ลีดเดอร์ฝ่ายตรงข้าม!', act: [['attack', 'RD05', 'L01'], ['hp', 'opp', 0]] }
+      { say: 'สั่ง Himeko โจมตีใส่ลีดเดอร์ฝ่ายตรงข้าม (เหลือ 1 HP) ปิดเกม!', act: [['attack', 'RD05', 'L01'], ['hp', 'opp', 0]] }
     ],
     done: 'คอมโบสำเร็จ!', doneSay: 'ทำลายยูนิตศัตรู + ได้การ์ดขึ้นมือ + พลังโจมตีทีม +1 ถาวรจากในนรก!'
   },
@@ -235,45 +235,45 @@ window.BOF_COMBO_REPLAYS = {
       { say: 'ความสามารถต่อเนื่องคุ้มกันยูนิตฝั่งเรา <b>ไม่ถูกทำลายจากสกิล</b>!', act: [['glow', 'RD04'], ['glow', 'RD02']] },
       { say: 'แตะ <b>MARCH 7TH</b> ใช้สกิลมอบเกราะป้องกัน', act: [['tap', 'RD02'], ['seal', 'RD02']] },
       { say: 'มอบเกราะไม่ถูกทำลายจากการต่อสู้ 1 ครั้งให้ <b>DAN HENG</b>!', act: [['shield', 'RD04'], ['link', 'RD02', 'RD04']] },
-      { say: 'สั่ง DAN HENG โจมตีใส่ Leader ของคู่แข่ง → ยูนิตเข้าสู่สภาพ <b>Rest</b>!', act: [['attack', 'RD04', 'L04'], ['rest', 'RD04'], ['hp', 'opp', 4]] },
-      { say: 'เมื่อจบเทิร์นเรา สกิลออโต้จะ <b>Stand</b> DAN HENG ขึ้นมาพร้อมตั้งรับ!', act: [['stand', 'RD04'], ['glow', 'RD04']] }
+      { say: 'สั่ง DAN HENG โจมตีใส่ Leader ของคู่แข่ง (ลด 1 HP) → เข้าสู่สภาพ <b>Rest</b>!', act: [['attack', 'RD04', 'L04'], ['hp', 'opp', 4]] },
+      { say: 'เมื่อจบเทิร์นเรา สกิลออโต้จะ <b>Stand</b> DAN HENG ขึ้นมาพร้อมตั้งรับ!', act: [['banner', 'จบเทิร์น'], ['stand', 'RD04'], ['glow', 'RD04']] }
     ],
     done: 'สนามไร้เทียมทาน!', doneSay: 'ป้องกันทั้งสกิลและการต่อสู้ โจมตีแล้วยังลุกขึ้นมา Stand เฝ้าสนามได้อีก!'
   },
 
   rangdao_pompom_express: {
-    setup: { meLeader: 'L08', oppLeader: 'L04', me: ['RD05', null, null], hand: ['RD10', 'RD01', 'RD09'], opp: ['DN03', null, null], hp: { me: 2, opp: 4 } },
+    setup: { meLeader: 'L08', oppLeader: 'L04', me: ['RD05', null, null], hand: ['RD10', 'RD01', 'RD09'], opp: ['DN03', null, null], hp: { me: 2, opp: 1 } },
     steps: [
       { say: 'เมื่อฝ่ายตรงข้ามสั่ง <b>ไทรเซราทอปส์</b> โจมตี ร่ายเวทรีแอค <b>POM POM</b> จากบนมือ!', act: [['cast', 'RD10']] },
       { say: 'ทิ้งการ์ดเผ่ารางดาว 1 ใบเพื่อ <b>ยกเลิกการโจมตี + ฟื้นฟูเลือด 1 HP</b>!', act: [['discard', 'RD01'], ['hp', 'me', 3], ['shield', 'L08']] },
       { say: 'เข้าสู่เทิร์นเรา ร่ายเวทมนตร์ <b>ASTRAL EXPRESS</b>!', act: [['cast', 'RD09']] },
       { say: 'สกิล HIMEKO ทำงานเมื่อร่ายเวท: พลัง +2 และผลเวท +1 รวมเป็น <b>5</b>!', act: [['power', 'RD05', 5], ['glow', 'RD05']] },
-      { say: 'สั่ง HIMEKO Power 5 โจมตีปิดเกมอย่างเด็ดขาด!', act: [['attack', 'RD05', 'L04'], ['hp', 'opp', 0]] }
+      { say: 'สั่ง HIMEKO (Power 5) โจมตีใส่ลีดเดอร์ที่เหลือ 1 HP ปิดเกม!', act: [['attack', 'RD05', 'L04'], ['hp', 'opp', 0]] }
     ],
     done: 'ชัยชนะ!', doneSay: 'ป้อมปราการ POM POM รอดตายกลับมาสวนกลับด้วย Astral Express Power 5!'
   },
 
   rangdao_sparkcon_fusion: {
-    setup: { meLeader: 'L08', oppLeader: 'L01', me: ['BT02_04', null, null], hand: ['BT02_08', 'RD01'], opp: ['M01', null, null], hp: { opp: 3 } },
+    setup: { meLeader: 'L08', oppLeader: 'L01', me: ['BT02_04', null, null], hand: ['BT02_08', 'RD01'], opp: ['M01', null, null], hp: { opp: 2 } },
     steps: [
       { say: '<b>สปาร์กซี่คอน</b> ยูนิตผสานร่าง ไม่รับผลความสามารถการ์ดฝั่งตรงข้าม!', act: [['glow', 'BT02_04'], ['shield', 'BT02_04']] },
-      { say: 'ร่ายเวท <b>มีดสั้นฮิบานะ</b> จากบนมือ!', act: [['cast', 'BT02_08']] },
-      { say: 'สั่งสปาร์กซี่คอน โจมตีใส่ลีดเดอร์ฝ่ายตรงข้าม!', act: [['attack', 'BT02_04', 'L01'], ['hp', 'opp', 0]] },
-      { say: 'ผลของมีดสั้นฮิบานะ: ทิ้งการ์ด 1 ใบ ทำลายยูนิตอีกฝ่าย 1 ใบ!', act: [['discard', 'RD01'], ['target', 'M01'], ['destroy', 'M01']] }
+      { say: 'ร่ายเวท <b>ระเบิดฮานาบิ / มีดสั้นฮิบานะ</b> จากบนมือ!', act: [['cast', 'BT02_08']] },
+      { say: 'สั่งสปาร์กซี่คอน โจมตีใส่ลีดเดอร์ฝ่ายตรงข้าม (ลด 1 HP)!', act: [['attack', 'BT02_04', 'L01'], ['hp', 'opp', 1]] },
+      { say: 'ผลหลังโจมตี: ทิ้งการ์ด 1 ใบ ทำลายยูนิตอีกฝ่าย 1 ใบ!', act: [['discard', 'RD01'], ['target', 'M01'], ['destroy', 'M01']] }
     ],
-    done: 'ขัดขวาง & บุกสังหาร!', doneSay: 'สปาร์กซี่คอนแกร่งไร้เทียมทาน พร้อมฮิบานะทิ้งการ์ดทำลายยูนิตศัตรู'
+    done: 'ขัดขวาง & บุกสังหาร!', doneSay: 'สปาร์กซี่คอนแกร่งไร้เทียมทาน พร้อมคอมโบทิ้งการ์ดทำลายยูนิตศัตรูหลังโจมตี'
   },
 
   // ==================== เด็คคิลเลอร์ (L09) ====================
   killer_xeno_slasher: {
-    setup: { meLeader: 'L09', oppLeader: 'L01', me: ['KL02', null, null], hand: ['KL01', 'KL12'], meGrave: ['KL07'], opp: ['M01', null, null], hp: { me: 2, opp: 4 } },
+    setup: { meLeader: 'L09', oppLeader: 'L01', me: ['KL02', null, null], hand: ['KL01', 'KL12'], meGrave: ['KL07'], opp: ['M01', null, null], hp: { me: 2, opp: 3 } },
     steps: [
       { say: 'คู่ต่อสู้สั่ง <b>บาคุจิต</b> โจมตีลีดเดอร์เรา ลีดเดอร์เสีย 1 HP!', act: [['attack', 'M01', 'L09'], ['hp', 'me', 1]] },
       { say: 'ลีดเดอร์เสีย HP! สกิลในนรกของ <b>THE XENOMORPH</b> ชุบลงสนาม!', act: [['glow', 'KL07'], ['summon', 'KL07', 1]] },
       { say: 'ลงสนามปุ๊บ ทิ้งการ์ดบนมือ 1 ใบเพื่อ <b>ฟื้นฟูเลือด 1 HP</b>!', act: [['discard', 'KL01'], ['hp', 'me', 2], ['shield', 'L09']] },
-      { say: 'เข้าเทิร์นเรา ร่ายเวท <b>OMNIPRESENT EVIL</b> ศัตรูจั่ว 2 ใบ เสีย 1 HP!', act: [['cast', 'KL12'], ['draw', 'opp'], ['hp', 'opp', 3]] },
-      { say: 'สกิลของ <b>THE SLASHER</b> ทำงานเมื่อศัตรูจั่วการ์ด: ลีดเดอร์ศัตรูเสียเพิ่มอีก 1 HP!', act: [['seal', 'KL02'], ['beam', 'KL02', 'L01'], ['hp', 'opp', 2]] },
-      { say: 'สั่ง <b>THE XENOMORPH</b> โจมตีปิดเกมคว้าชัยชนะ!', act: [['attack', 'KL07', 'L01'], ['hp', 'opp', 0]] }
+      { say: 'เข้าเทิร์นเรา ร่ายเวท <b>OMNIPRESENT EVIL</b> ศัตรูจั่ว 2 ใบ เสีย 1 HP!', act: [['cast', 'KL12'], ['banner', 'ศัตรูจั่ว 2 ใบ · เสีย 1 HP', 'red'], ['hp', 'opp', 2]] },
+      { say: 'สกิลของ <b>THE SLASHER</b> ทำงานเมื่อศัตรูจั่วการ์ด: ยิงซ้ำอีก 1 HP!', act: [['seal', 'KL02'], ['beam', 'KL02', 'L01'], ['hp', 'opp', 1]] },
+      { say: 'สั่ง <b>THE XENOMORPH</b> โจมตีใส่ลีดเดอร์ที่เหลือ 1 HP ปิดเกม!', act: [['attack', 'KL07', 'L01'], ['hp', 'opp', 0]] }
     ],
     done: 'ชุบจากนรก + สวนกลับ!', doneSay: 'Xenomorph ชุบฮีลเลือดคืนทันควัน และ Slasher ยิงดาเมจซ้ำทุกครั้งที่คู่แข่งจั่วการ์ด!'
   },
@@ -283,7 +283,7 @@ window.BOF_COMBO_REPLAYS = {
     steps: [
       { say: 'สั่ง <b>THE BLIGHT</b> โจมตีทำลายยูนิตตัวแรกของคู่แข่ง!', act: [['attack', 'KL05', 'DN02'], ['destroy', 'DN02']] },
       { say: 'สกิลออโต้ The Blight ทำงาน! ทิ้ง <b>THE TRAPPER</b> จากบนมือ', act: [['tap', 'KL05'], ['seal', 'KL05'], ['discard', 'KL04']] },
-      { say: 'ทำลายยูนิตอีกฝ่ายที่พลัง <= The Blight เพิ่มอีก 1 ใบ!', act: [['target', 'DN03'], ['beam', 'KL05', 'DN03'], ['destroy', 'DN03']] },
+      { say: 'ทำลายยูนิตอีกฝ่ายที่พลัง ≤ The Blight เพิ่มอีก 1 ใบ!', act: [['target', 'DN03'], ['beam', 'KL05', 'DN03'], ['destroy', 'DN03']] },
       { say: '<b>THE TRAPPER</b> ถูกทิ้ง สกิลออโต้ทำงาน: อัญเชิญตัวเองลงสู่สนามฟรี!', act: [['glow', 'KL04'], ['summon', 'KL04', 1]] },
       { say: 'มี <b>UNBODIED FLESH</b> บนมือ พร้อมยกเลิกเวทมนตร์ของศัตรูทันที!', act: [['glow', 'BT02_15']] }
     ],
@@ -291,13 +291,13 @@ window.BOF_COMBO_REPLAYS = {
   },
 
   killer_uroboros_nemesis: {
-    setup: { meLeader: 'L09', oppLeader: 'L03', meGrave: ['BT02_12', 'BT02_13'], hand: ['BT02_11', 'KL01'], opp: ['DM01', null, null], oppHand: ['DM02', 'DM03'], hp: { me: 3, opp: 4 } },
+    setup: { meLeader: 'L09', oppLeader: 'L03', meGrave: ['BT02_12', 'BT02_13'], hand: ['BT02_11', 'KL01'], opp: ['DM01', null, null], oppHand: ['DM02', 'DM03'], hp: { me: 3, opp: 1 } },
     steps: [
       { say: 'สั่งใช้งานจากบนมือ: ส่ง Mastermind & Nemesis จากนรกเข้ามิติมืด อัญเชิญ <b>THE PROJECT UROBOROS-NE</b>!', act: [['toVoid', 'BT02_12'], ['&toVoid', 'BT02_13'], ['summon', 'BT02_11', 1]] },
       { say: 'สกิลลงสนามทำงาน: ทิ้งการ์ดบนมือ 1 ใบเพื่อ <b>ฟื้นฟูเลือดลีดเดอร์เรา +3 HP</b> (กลายเป็น 6 HP)!', act: [['discard', 'KL01'], ['hp', 'me', 6], ['shield', 'L09']] },
       { say: 'ในมิติมืด: Mastermind มอบพลัง +1 (เป็น <b>4</b>) และ Nemesis คุ้มกันไม่รับผลสกิลใดๆ!', act: [['power', 'BT02_11', 4], ['glow', 'BT02_11']] },
-      { say: 'สั่ง UROBOROS-NE โจมตีทำลายยูนิตของศัตรู (ครั้งที่ 1)!', act: [['attack', 'BT02_11', 'DM01'], ['destroy', 'DM01']] },
-      { say: 'มือเราน้อยกว่าศัตรู: สกิลทำงาน สั่งโจมตีครั้งที่ 2 ใส่ Leader AI ปิดเกมคว้าชัยชนะ!', act: [['attack', 'BT02_11', 'L03'], ['hp', 'opp', 0]] }
+      { say: 'สั่ง UROBOROS-NE โจมตีทำลายยูนิตของศัตรู (ครั้งที่ 1) แล้วลุก <b>Stand</b> ทันที!', act: [['attack', 'BT02_11', 'DM01'], ['destroy', 'DM01'], ['stand', 'BT02_11']] },
+      { say: 'มือเราน้อยกว่าศัตรู: สั่งโจมตีครั้งที่ 2 ใส่ Leader ที่เหลือ 1 HP ปิดเกม!', act: [['attack', 'BT02_11', 'L03'], ['hp', 'opp', 0]] }
     ],
     done: 'จู่โจม 2 ครั้งปิดเกม!', doneSay: 'Uroboros-NE ฮีล 3 HP, พลัง 4 ไม่รับผลสกิล และบุกโจมตีเบิ้ล 2 ครั้งรวด!'
   }

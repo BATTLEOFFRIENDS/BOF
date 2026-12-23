@@ -47,7 +47,47 @@
   box-shadow: 0 4px 14px rgba(243, 201, 105, .35), inset 0 1px 0 rgba(255, 255, 255, .6);
 }
 
-/* หน้า: กติกา + โซน */
+/* หน้า: กติกา + โซน (อัปเกรด v2: แถบลำดับเฟส · ป้ายสีสกิล 5 สี · แผนผังสนามย่อ) */
+.hw-flow-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(8, 10, 28, .72);
+  border: 1px solid rgba(243, 201, 105, .3);
+}
+.hw-flow-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  text-align: center;
+}
+.hw-flow-step:not(:last-child)::after {
+  content: '➔';
+  position: absolute;
+  right: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--fx-gold);
+  z-index: 2;
+}
+.hw-flow-tag {
+  font: 700 10.5px/1.2 var(--font-display, 'Kanit');
+  letter-spacing: .04em;
+  color: var(--fx-gold-hi);
+  text-transform: uppercase;
+}
+.hw-flow-step b { font: 700 13px/1.25 var(--font-display, 'Kanit'); color: #fff; }
+.hw-flow-step small { font-size: 11px; line-height: 1.3; color: var(--fx-text-soft); }
+
 .hw-rules-grid { display: grid; gap: 10px; }
 .hw-rule-card {
   display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; gap: 12px;
@@ -63,9 +103,136 @@
   font: 700 16px var(--font-display, 'Kanit'); color: #1a1405; background: var(--fx-gold-grad);
   box-shadow: 0 4px 12px rgba(243, 201, 105, .25);
 }
-.hw-rule-body strong { display: block; font: 700 15px/1.3 var(--font-display, 'Kanit'); color: var(--fx-gold-hi); margin-bottom: 3px; }
+.hw-rule-body strong { display: flex; align-items: center; gap: 6px; font: 700 15px/1.3 var(--font-display, 'Kanit'); color: var(--fx-gold-hi); margin-bottom: 3px; }
+.hw-rule-ico { width: 17px; height: 17px; stroke: var(--fx-gold-hi); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .hw-rule-body p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--fx-text-soft); }
 .hw-rule-body b { color: #f8fafc; }
+
+/* คู่มือป้ายสีสกิล 5 สี (ตรงกับระบบ BOFCardText บนการ์ดจริง) */
+.hw-skill-legend {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--fx-panel);
+  border: 1px solid var(--fx-line);
+}
+.hw-skill-legend-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.hw-skill-legend-head strong { font: 700 14px var(--font-display, 'Kanit'); color: var(--fx-gold-hi); }
+.hw-skill-legend-head small { font-size: 11.5px; color: var(--fx-text-soft); }
+.hw-skill-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.hw-sk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: rgba(8, 10, 28, .65);
+  border: 1px solid rgba(255, 255, 255, .1);
+  font-size: 12px;
+  color: #e2e8f0;
+}
+.hw-sk-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 700 11px/1.4 var(--font-display, 'Kanit');
+  color: #fff;
+}
+.hw-sk-badge.is-auto { background: linear-gradient(135deg, #16a34a, #15803d); }
+.hw-sk-badge.is-cont { background: linear-gradient(135deg, #dc2626, #991b1b); }
+.hw-sk-badge.is-act { background: linear-gradient(135deg, #0284c7, #0369a1); }
+.hw-sk-badge.is-death { background: linear-gradient(135deg, #e11d48, #9f1239); }
+.hw-sk-badge.is-spell { background: linear-gradient(135deg, #9333ea, #6b21a8); }
+
+/* แถบปุ่มเข้าโหมดฝึก + โจทย์ปิดเกม ใต้แท็บกติกา */
+.hw-cta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+#lb-howto-dialog .hw-cta-grid .lb-howto-tutorial-banner {
+  margin-top: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+}
+#lb-howto-dialog .lb-howto-puzzle-banner {
+  border-color: rgba(168, 85, 247, .55) !important;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(168, 85, 247, .22), transparent 60%),
+    linear-gradient(135deg, #1a153a, #0e132d) !important;
+}
+.lb-start-puzzle-btn {
+  background: linear-gradient(135deg, #a855f7, #7c3aed) !important;
+  color: #fff !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  white-space: nowrap;
+}
+
+/* แผนผังสนามย่อในแท็บ สนาม & สถานะ */
+.hw-board-map {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background:
+    radial-gradient(80% 70% at 50% 50%, rgba(243, 201, 105, .09), transparent 72%),
+    rgba(8, 10, 28, .78);
+  border: 1px solid rgba(243, 201, 105, .32);
+}
+.hw-board-map-title {
+  font: 700 13px var(--font-display, 'Kanit');
+  color: var(--fx-gold-hi);
+  margin-bottom: 8px;
+}
+.hw-map-grid {
+  display: grid;
+  grid-template-columns: 82px repeat(3, minmax(0, 1fr)) 82px;
+  gap: 6px;
+  align-items: stretch;
+}
+.hw-map-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border-radius: 9px;
+  border: 1px dashed rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .04);
+  text-align: center;
+}
+.hw-map-cell b { font: 700 12px/1.2 var(--font-display, 'Kanit'); color: #f8fafc; }
+.hw-map-cell small { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+.hw-map-cell.is-leader { border-style: solid; border-color: rgba(243, 201, 105, .65); background: rgba(243, 201, 105, .12); }
+.hw-map-cell.is-void { border-color: rgba(192, 132, 252, .5); background: rgba(192, 132, 252, .1); }
+.hw-map-cell.is-drop { border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .1); }
+.hw-map-cell.is-slot { border-color: rgba(56, 189, 248, .45); background: rgba(56, 189, 248, .08); }
+.hw-map-subrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--fx-text-soft);
+}
+.hw-map-subrow span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+
+.lb-zone-guide-card.is-wide { grid-column: 1 / -1; }
 
 #lb-howto-dialog .lb-steps li { color: var(--fx-text); }
 #lb-howto-dialog .lb-steps b, #lb-howto-dialog .lb-zone-guide-card b { color: var(--fx-gold-hi); }
@@ -113,22 +280,104 @@
   margin: 0; padding: 12px 14px; border-radius: 14px; color: var(--fx-text-soft);
   background: linear-gradient(90deg, color-mix(in srgb, var(--deck-c, #f3c969) 18%, transparent), transparent 70%), var(--fx-panel);
   border: 1px solid rgba(255, 255, 255, .06); border-left: 4px solid var(--deck-c, var(--fx-gold));
+  display: flex; flex-direction: column; gap: 6px;
 }
 #lb-howto-dialog .lb-combo-overview strong { color: var(--deck-c, var(--fx-gold-hi)); font-size: 16px; }
 #lb-howto-dialog .lb-combo-overview p { color: var(--fx-text-soft); font-size: 13.5px; line-height: 1.55; }
+.cr-deck-puzzle-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--deck-c, #f3c969) 60%, transparent);
+  background: color-mix(in srgb, var(--deck-c, #f3c969) 16%, rgba(8, 10, 28, .8));
+  color: #fff;
+  font: 700 12.5px var(--font-display, 'Kanit');
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease;
+}
+.cr-deck-puzzle-btn:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--deck-c, #f3c969) 30%, rgba(8, 10, 28, .9));
+}
 
 #lb-howto-dialog .lb-combo-card {
   margin: 0; padding: 14px; border-radius: 16px; display: grid; gap: 10px;
   background: var(--fx-panel); border: 1px solid var(--fx-line);
   box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
 }
+#lb-howto-dialog .lb-combo-card.is-practiced {
+  border-color: rgba(74, 222, 128, .42);
+}
 #lb-howto-dialog .lb-combo-card-head { display: block; margin: 0; }
 #lb-howto-dialog .lb-combo-card-title { display: flex; flex-direction: column; gap: 4px; color: var(--fx-text); font-size: 16px; }
+.cr-head-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cr-badge {
   align-self: flex-start; padding: 2px 10px; border-radius: 999px; font: 700 12px var(--font-display, 'Kanit');
   color: var(--fx-ink); background: var(--deck-c, var(--fx-gold));
 }
+.cr-practiced-tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font: 700 11.5px var(--font-display, 'Kanit');
+  background: rgba(74, 222, 128, .18);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, .45);
+}
 .cr-title { font: 600 16px/1.35 var(--font-display, 'Kanit'); }
+
+/* แถบการ์ดหลักของคอมโบ (แสดงนอก details เพื่อให้แตะดูสกิลได้ทันที) */
+.cr-keycards-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 10, 28, .55);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.cr-keycards-label {
+  font: 600 11.5px var(--font-display, 'Kanit');
+  color: var(--fx-gold-hi);
+}
+.cr-keycards-label small { color: var(--fx-text-soft); font-weight: 400; }
+.cr-keycards-wrap .lb-combo-cards-strip { padding: 2px 0; }
+#lb-howto-dialog .lb-combo-mini-card {
+  transition: transform .15s ease, border-color .15s ease;
+}
+#lb-howto-dialog .lb-combo-mini-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--fx-gold);
+}
+
+/* ปุ่มปรับความเร็วในแถบควบคุมวิดีโอคอมโบ */
+.cr-speed {
+  width: auto !important;
+  min-width: 46px;
+  padding: 0 8px;
+  font: 700 12.5px var(--font-display, 'Kanit');
+  color: var(--fx-gold-hi);
+  border-color: rgba(243, 201, 105, .32);
+}
+
+/* ป้ายจำนวนโจทย์ที่เคลียร์บนแท็บ 4 */
+.hw-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 800 11px/1.2 var(--font-display, 'Kanit');
+  background: rgba(168, 85, 247, .28);
+  color: #e9d5ff;
+  border: 1px solid rgba(192, 132, 252, .5);
+}
+.lb-howto-tab.is-active .hw-tab-badge {
+  background: rgba(18, 20, 42, .85);
+  color: #fde047;
+  border-color: rgba(253, 224, 71, .5);
+}
 
 /* ปุ่มซ้อมจริง: ทองเต็มความกว้าง */
 #lb-howto-dialog .lb-combo-practice-btn.cr-practice {

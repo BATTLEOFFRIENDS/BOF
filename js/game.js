@@ -16918,28 +16918,22 @@ function renderMulliganModal() {
 }
 
 // 😈 สกิลออโต้เมื่อเริ่มเกมของหลีดเดอร์ "ปีศาจ" (L05):
-// "ออโต้ : เมื่อเริ่มเกม นำการ์ด 'ดินแดนปีศาจ' ในกองไปที่มิติมืด จากนั้นจั่วการ์ด 2 ใบ และสับกอง"
+// "ออโต้: เมื่อเริ่มเกม นำการ์ด 'ดินแดนปีศาจ' 1 ใบในกองไปที่มิติมืด จากนั้นจั่วการ์ด 2 ใบ และสับกอง"
 function applyStartOfGameLeaderEffects(contestant) {
   if (!contestant || !contestant.leader) return;
   if (contestant.leader.id === 'L05' && !contestant.demonStartOfGameTriggered) {
     contestant.demonStartOfGameTriggered = true;
-    let realmCard = null;
     const deckIdx = contestant.deck.findIndex(c => c && (c.id === 'DMS03' || c.name === 'ดินแดนปีศาจ'));
     if (deckIdx !== -1) {
-      realmCard = contestant.deck.splice(deckIdx, 1)[0];
-    } else {
-      const handIdx = contestant.hand.findIndex(c => c && (c.id === 'DMS03' || c.name === 'ดินแดนปีศาจ'));
-      if (handIdx !== -1) {
-        realmCard = contestant.hand.splice(handIdx, 1)[0];
-      }
-    }
-    if (realmCard) {
+      const realmCard = contestant.deck.splice(deckIdx, 1)[0];
       resetCardStateForZoneChange(realmCard);
       contestant.darkDimension.push(realmCard);
+      drawCards(contestant, 2);
+      contestant.deck = shuffleDeck(contestant.deck);
+      setLog(`😈 [ออโต้เริ่มเกม - ${contestant.leader.name}] (${contestant.name}) นำ "ดินแดนปีศาจ" จากกองไปยังมิติมืด จั่วการ์ด 2 ใบ และสับกอง!`);
+    } else {
+      setLog(`😈 [ออโต้เริ่มเกม - ${contestant.leader.name}] (${contestant.name}) ไม่พบ "ดินแดนปีศาจ" ในกองการ์ด จึงไม่ได้จั่วการ์ดเพิ่ม`);
     }
-    contestant.deck = shuffleDeck(contestant.deck);
-    drawCards(contestant, 2);
-    setLog(`😈 [ออโต้เริ่มเกม - ${contestant.leader.name}] (${contestant.name}) นำ "ดินแดนปีศาจ" ไปยังมิติมืด จั่วการ์ด 2 ใบ และสับกอง!`);
   }
 
   // ✨ สกิลออโต้เมื่อเริ่มเกมของลีดเดอร์ "มาโดกะ" (L07):
@@ -22008,7 +22002,7 @@ document.addEventListener('DOMContentLoaded', () => initArenaCustomBackground())
     preparePracticeArena('L01', 'L01', true);
 
     gameState.ai.leader.hp = 1;
-    gameState.ai.board = [makeCard('M02'), makeCard('M03'), null]; // มีมอนสเตอร์ 2 ตัวให้ซ้อมทำลายด้วยสกิลและซ้อมสั่งตี
+    gameState.ai.board = [makeCard('M02'), makeCard('M06'), null]; // มีมอนสเตอร์ 2 ตัว (ไม่กันทำลายจากสกิล) ให้ซ้อมทำลายด้วยบาคุจิตและเวท S01
     gameState.player.hand = [
       makeCard('M01'), // บาคุจิต
       makeCard('M02'), // โทโดโรจิต

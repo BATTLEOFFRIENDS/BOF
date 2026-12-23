@@ -374,12 +374,74 @@
     return { tl, labels };
   }
 
-  // ---------- ตัวเล่น: ปุ่มเล่น/หยุด/ย้อน/ถัดไป + คำบรรยาย + จุดขั้น ----------
+  // ---------- บันทึกคอมโบที่ซ้อมจบแล้วใน localStorage ----------
+  const PRACTICED_KEY = 'bof_combos_practiced_v1';
+  const SPEEDS = [0.75, 1, 1.5];
+  let globalSpeedIdx = 1; // 1x
+
+  function loadPracticed() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(PRACTICED_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) { return new Set(); }
+  }
+  function markPracticed(comboId) {
+    if (!comboId) return;
+    const set = loadPracticed();
+    if (set.has(comboId)) return;
+    set.add(comboId);
+    try { localStorage.setItem(PRACTICED_KEY, JSON.stringify([...set])); } catch (e) {}
+    updatePracticedBadges();
+  }
+  function updatePracticedBadges() {
+    const set = loadPracticed();
+    document.querySelectorAll('#howto-combo-content .lb-combo-card').forEach(cardBox => {
+      const btn = cardBox.querySelector('[data-practice-combo]');
+      const id = btn && btn.dataset.practiceCombo;
+      if (!id) return;
+      const done = set.has(id);
+      cardBox.classList.toggle('is-practiced', done);
+      let tag = cardBox.querySelector('.cr-practiced-tag');
+      if (done && !tag) {
+        tag = document.createElement('span');
+        tag.className = 'cr-practiced-tag';
+        tag.textContent = '✓ ซ้อมแล้ว';
+        const badgeRow = cardBox.querySelector('.cr-head-meta');
+        if (badgeRow) badgeRow.appendChild(tag);
+      }
+    });
+  }
+
+  // เฝ้าแถบโค้ชโหมดฝึกคอมโบ: เมื่อขึ้น .is-complete ให้บันทึกว่าซ้อมจบแล้ว
+  function watchComboPracticeCompletion() {
+    const check = () => {
+      const bar = document.getElementById('bof-tutorial-coach-bar');
+      if (!bar || !bar.classList.contains('is-complete')) return;
+      const sess = window.BOFTutorial && typeof window.BOFTutorial.getSession === 'function'
+        ? window.BOFTutorial.getSession()
+        : null;
+      if (sess && sess.mode === 'combo' && sess.id) markPracticed(sess.id);
+    };
+    const mo = new MutationObserver(check);
+    const attach = () => {
+      const bar = document.getElementById('bof-tutorial-coach-bar');
+      if (bar && !bar._crPracticedObs) {
+        bar._crPracticedObs = true;
+        mo.observe(bar, { attributes: true, attributeFilter: ['class'], childList: true });
+        check();
+      }
+    };
+    new MutationObserver(attach).observe(document.body, { childList: true });
+    attach();
+  }
+
+  // ---------- ตัวเล่น: ปุ่มเล่น/หยุด/ย้อน/ถัดไป + ปรับความเร็ว + คำบรรยาย + จุดขั้น ----------
   const players = new Set();
 
   function mountPlayer(host, script) {
     const wrap = document.createElement('div');
     wrap.className = 'cr-player';
+    const spdLabel = SPEEDS[globalSpeedIdx] + 'x';
     wrap.innerHTML = `
       <div class="cr-stage"></div>
       <div class="cr-caption" aria-live="polite"><span class="cr-step-no"></span><span class="cr-say"></span></div>
@@ -387,11 +449,13 @@
         <button type="button" class="cr-btn" data-cr="prev" aria-label="ขั้นก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
         <button type="button" class="cr-btn cr-play" data-cr="play" aria-label="เล่น"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg class="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg></button>
         <button type="button" class="cr-btn" data-cr="next" aria-label="ขั้นถัดไป"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button type="button" class="cr-btn cr-speed" data-cr="speed" aria-label="ปรับความเร็วการเล่น" title="สลับความเร็ว 0.75x / 1x / 1.5x">${spdLabel}</button>
         <div class="cr-dots">${script.steps.map((_, i) => `<button type="button" class="cr-dot" data-cr-go="${i}" aria-label="ขั้นที่ ${i + 1}"></button>`).join('')}</div>
       </div>`;
     host.appendChild(wrap);
     const stage = wrap.querySelector('.cr-stage');
     const { tl, labels } = build(stage, script);
+    tl.timeScale(SPEEDS[globalSpeedIdx]);
     const sayEl = wrap.querySelector('.cr-say'), noEl = wrap.querySelector('.cr-step-no'), dots = [...wrap.querySelectorAll('.cr-dot')];
     const n = script.steps.length;
     let shown = -2, userPaused = false;
@@ -417,6 +481,7 @@
       play() { players.forEach(o => o !== p && o.pause(true)); if (tl.progress() >= 1) tl.seek(0, true); userPaused = false; tl.play(); sync(); },
       pause(auto) { tl.pause(); if (!auto) userPaused = true; sync(); },
       go(i) { players.forEach(o => o !== p && o.pause(true)); tl.seek(labels[Math.max(0, Math.min(i, labels.length - 1))], true); userPaused = false; tl.play(); sync(); },
+      setSpeed(s) { tl.timeScale(s); const sb = wrap.querySelector('.cr-speed'); if (sb) sb.textContent = s + 'x'; },
       get userPaused() { return userPaused; },
       set userPaused(v) { userPaused = v; }
     };
@@ -424,6 +489,12 @@
       const b = e.target.closest('[data-cr],[data-cr-go]');
       if (!b) return;
       if (b.dataset.crGo != null) return p.go(+b.dataset.crGo);
+      if (b.dataset.cr === 'speed') {
+        globalSpeedIdx = (globalSpeedIdx + 1) % SPEEDS.length;
+        const nextSpd = SPEEDS[globalSpeedIdx];
+        players.forEach(o => o.setSpeed(nextSpd));
+        return;
+      }
       const k = stepAt(tl.time());
       if (b.dataset.cr === 'play') return (tl.paused() || tl.progress() >= 1) ? p.play() : p.pause();
       if (b.dataset.cr === 'next') return p.go(Math.min(k + 1, n));
@@ -477,25 +548,61 @@
     const content = document.getElementById('howto-combo-content');
     if (!content) return;
     const active = document.querySelector('#howto-combo-deck-tabs .is-active');
-    content.style.setProperty('--deck-c', DECK_COLOR[active && active.dataset.comboLeader] || '#f3c969');
+    const leaderId = active && active.dataset.comboLeader;
+    content.style.setProperty('--deck-c', DECK_COLOR[leaderId] || '#f3c969');
 
+    // เพิ่มปุ่มลัด "ลองโจทย์ปิดเกมเด็คนี้" ในกล่องภาพรวมเด็ค
+    const overview = content.querySelector('.lb-combo-overview:not([data-cr-ov])');
+    if (overview && leaderId) {
+      overview.dataset.crOv = '1';
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'cr-deck-puzzle-btn';
+      jumpBtn.innerHTML = '🧩 ลองโจทย์ปิดเกมเด็คนี้ ➔';
+      jumpBtn.addEventListener('click', () => {
+        if (window.BOFPuzzles && typeof window.BOFPuzzles.startByLeader === 'function') {
+          window.BOFPuzzles.startByLeader(leaderId);
+        }
+      });
+      overview.appendChild(jumpBtn);
+    }
+
+    const practicedSet = loadPracticed();
     content.querySelectorAll('.lb-combo-card:not([data-cr])').forEach(cardBox => {
       cardBox.dataset.cr = '1';
       const btn = cardBox.querySelector('[data-practice-combo]');
       const id = btn && btn.dataset.practiceCombo;
+      const done = !!(id && practicedSet.has(id));
+      cardBox.classList.toggle('is-practiced', done);
       const title = cardBox.querySelector('.lb-combo-card-title');
       const m = title && title.textContent.match(/^(\S+)\s*คอมโบ\s*(\d+)\s*:\s*(.*)$/);
-      if (m) title.innerHTML = `<span class="cr-badge">${m[1]} คอมโบ ${m[2]}</span><span class="cr-title">${m[3]}</span>`;
+      if (m) {
+        title.innerHTML = `<span class="cr-head-meta"><span class="cr-badge">${m[1]} คอมโบ ${m[2]}</span>${done ? '<span class="cr-practiced-tag">✓ ซ้อมแล้ว</span>' : ''}</span><span class="cr-title">${m[3]}</span>`;
+      }
+
+      // เก็บแถบการ์ดหลักไว้ให้เห็นและแตะดูสกิลได้ทันที (ไม่ซ่อนใน details)
+      const strip = cardBox.querySelector('.lb-combo-cards-strip');
+      if (strip && !strip.dataset.crStrip) {
+        strip.dataset.crStrip = '1';
+        const stripWrap = document.createElement('div');
+        stripWrap.className = 'cr-keycards-wrap';
+        stripWrap.innerHTML = '<div class="cr-keycards-label">การ์ดหลักในคอมโบ <small>(แตะการ์ดเพื่อดูสกิลเต็ม)</small></div>';
+        strip.before(stripWrap);
+        stripWrap.appendChild(strip);
+      }
 
       const details = document.createElement('details');
       details.className = 'cr-text';
       details.innerHTML = '<summary>อ่านขั้นตอนแบบข้อความ</summary>';
-      ['.lb-combo-cards-strip', '.lb-combo-steps-list'].forEach(sel => { const el = cardBox.querySelector(sel); if (el) details.appendChild(el); });
+      const stepsList = cardBox.querySelector('.lb-combo-steps-list');
+      if (stepsList) details.appendChild(stepsList);
 
       const head = cardBox.querySelector('.lb-combo-card-head');
+      const stripWrapEl = cardBox.querySelector('.cr-keycards-wrap');
+      const anchor = stripWrapEl || head;
       if (REPLAYS[id]) {
         const holder = document.createElement('div');
-        head.after(holder);
+        anchor.after(holder);
         const p = mountPlayer(holder, REPLAYS[id]);
         io && io.observe(p.stage);
       } else {
@@ -504,7 +611,7 @@
       cardBox.appendChild(details);
       if (btn) {
         btn.classList.add('cr-practice');
-        btn.textContent = '🎮 ลองเล่นเองแบบจับมือ';
+        btn.textContent = done ? '🎮 ซ้อมคอมโบนี้อีกครั้ง' : '🎮 ลองเล่นเองแบบจับมือ';
         cardBox.appendChild(btn);
       }
     });
@@ -517,6 +624,7 @@
   }
 
   function init() {
+    watchComboPracticeCompletion();
     const content = document.getElementById('howto-combo-content');
     const tabs = document.getElementById('howto-combo-deck-tabs');
     if (!content) return;
@@ -537,5 +645,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.BOFComboReplay = { REPLAYS, players, stopAll };
+  window.BOFComboReplay = { REPLAYS, players, stopAll, getPracticed: () => [...loadPracticed()] };
 })();

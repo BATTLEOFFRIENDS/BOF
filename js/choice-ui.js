@@ -195,25 +195,84 @@
     return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  function stripCardNameFromCaption(label, cardName) {
+  // แยกโซนต้นทางของการ์ดจากข้อความปุ่ม (รองรับทั้ง [ในนรก]/[บนสนาม]/[จากกอง] และข้อความ "จากกอง/จากนรก/จากมือ/(ช่อง X)")
+  // ระวัง: จับเฉพาะคำบุพบทต้นทาง ไม่จับปลายทางอย่าง "ลงนรก" / "ขึ้นมือ" / "ไปมิติมืด"
+  function extractZoneMeta(rawText) {
+    const text = String(rawText || '').trim();
+    const classify = (src, explicitSlot) => {
+      const s = String(src || '').trim();
+      const slotM = explicitSlot || s.match(/ช่อง(?:ที่)?\s*(\d+)/);
+      const slotSuffix = slotM ? ` (ช่อง ${slotM[1]})` : '';
+      if (/นรกอีกฝ่าย|ดรอปอีกฝ่าย|นรกฝ่ายตรงข้าม/.test(s)) {
+        return { kind: 'opp-grave', groupKey: 'opp-grave', groupTitle: '💀 นรกอีกฝ่าย', badge: '💀 นรกอีกฝ่าย', short: 'นรกอีกฝ่าย' };
+      }
+      if (/นรก|ดรอป/.test(s)) {
+        const isMine = /นรกเรา/.test(s);
+        return { kind: 'grave', groupKey: 'grave', groupTitle: isMine ? '🪦 จากนรกเรา' : '🪦 จากนรก (Drop)', badge: isMine ? '🪦 นรกเรา' : '🪦 นรก', short: 'นรก' };
+      }
+      if (/กองการ์ด|กอง/.test(s)) {
+        return { kind: 'deck', groupKey: 'deck', groupTitle: '📚 จากกองการ์ด', badge: '📚 กองการ์ด', short: 'กองการ์ด' };
+      }
+      if (/มือ/.test(s)) {
+        return { kind: 'hand', groupKey: 'hand', groupTitle: '✋ จากบนมือ', badge: '✋ บนมือ', short: 'บนมือ' };
+      }
+      if (/สนาม|ช่อง/.test(s)) {
+        return { kind: 'board', groupKey: 'board', groupTitle: '⚔️ จากสนาม', badge: `⚔️ สนาม${slotSuffix}`, short: `สนาม${slotSuffix}` };
+      }
+      if (/มิติมืด/.test(s)) {
+        return { kind: 'void', groupKey: 'void', groupTitle: '🌌 จากมิติมืด', badge: '🌌 มิติมืด', short: 'มิติมืด' };
+      }
+      return null;
+    };
+
+    const br = text.match(/\[([^\]]+)\]/);
+    if (br) {
+      const meta = classify(br[1]);
+      if (meta) return { ...meta, stripPattern: /\[[^\]]+\]/g };
+    }
+
+    const srcMatch = text.match(/จาก(?:ใน|บน)?(?:กองการ์ด|กองนรก|กอง|นรก(?:เรา|อีกฝ่าย)?|มือ|สนาม|มิติมืด)|(?:ใน(?:กองการ์ด|กองนรก|กอง|นรก|มิติมืด)|บน(?:มือ|สนาม(?:ของคุณ)?))/);
+    if (srcMatch) {
+      const slotM = text.match(/\(ช่อง(?:ที่)?\s*(\d+)\)/);
+      const meta = classify(srcMatch[0], slotM);
+      if (meta) return { ...meta, stripPattern: new RegExp(escapeRe(srcMatch[0]), 'g') };
+    }
+
+    const slotOnly = text.match(/\(ช่อง(?:ที่)?\s*(\d+)\)/);
+    if (slotOnly) {
+      const meta = classify(slotOnly[0], slotOnly);
+      if (meta) return { ...meta, stripPattern: /\(ช่อง(?:ที่)?\s*\d+\)/g };
+    }
+
+    return null;
+  }
+
+  function stripCardNameFromCaption(label, cardName, zoneMeta = null) {
     const escName = escapeRe(cardName);
     let s = String(label || '')
+      .replace(/\[[^\]]+\]/g, '')
       .replace(new RegExp(`["“]${escName}["”]`, 'gi'), '')
       .replace(new RegExp(escName, 'gi'), '')
       .replace(/\(\s*Power\s*\d+\s*\)/gi, '')
+      .replace(/\(\s*พลัง\s*\d+\s*\)/gi, '')
+      .replace(/\(\s*พร้อมสับกอง\s*\)|\(\s*สับกอง\s*\)/g, '')
+      .replace(/\s*->\s*อัญเชิญ\s*["“][^"”]+["”]!?/g, '')
       .replace(/^\s*[:：-]+\s*/, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
+    if (zoneMeta && zoneMeta.stripPattern) {
+      s = s.replace(zoneMeta.stripPattern, '').replace(/\s{2,}/g, ' ').trim();
+    }
     // กรณีปุ่มร่ายการ์ดที่มีคำอธิบายยาวหลัง ":" (เช่น "🚂 ร่าย : ทิ้งการ์ด 1 ใบ...") ให้ตัดเหลือคำสั่งสั้นคมชัด (รายละเอียดเต็มดูได้จากการชี้การ์ด)
     const longColon = s.match(/^([^:：]{1,22})\s*[:：]\s*(.+)$/);
     if (longColon && longColon[2].length > 18) {
       s = longColon[1].trim();
       if (/^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*\s*)?ร่าย$/u.test(s)) s += 'การ์ดนี้';
     }
-    // แก้ช่องว่างค้างหลังลบชื่อการ์ดออก เช่น "นำ ขึ้นมือ" -> "นำขึ้นมือ", "นำ กลับขึ้นมือ" -> "นำกลับขึ้นมือ"
+    // แก้ช่องว่างค้างหลังลบชื่อการ์ด/โซนออก เช่น "นำ ขึ้นมือ" -> "นำขึ้นมือ", "ส่ง ไปมิติมืด" -> "ส่งไปมิติมืด"
     s = s
       .replace(/นำ\s+(กลับขึ้นมือ|ขึ้นมือ|เข้ามิติมืด|ลงนรก|กลับเข้ากอง)/g, 'นำ$1')
-      .replace(/(?:เลือก\s+)?(ทำลาย|ทิ้ง|อัญเชิญ|คอล|ส่ง)\s+(ลงสนาม|ลงนรก|เข้ามิติมืด|ใบนี้)/g, '$1$2')
+      .replace(/(?:เลือก\s+)?(ทำลาย|ทิ้ง|อัญเชิญ|คอล|ส่ง|เรียก|ดึง)\s+(ลงสนาม|ลงนรก|ไปมิติมืด|เข้ามิติมืด|ขึ้นมือ|ใบนี้)/g, '$1$2')
       .replace(/\s*[:：]\s*$/, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
@@ -255,16 +314,56 @@
     };
 
     const owner = (typeof gameState !== 'undefined' && gameState) ? gameState.player : null;
-    cardEntries.forEach(({ btn, card }, idx) => {
+    const enriched = cardEntries.map(({ btn, card }) => {
       const rawText = (btn.textContent || '').trim();
-      const zoneMatch = rawText.match(/\[([^\]]+)\]/);
-      const zoneBadgeText = zoneMatch ? zoneMatch[1] : '';
-      const actionCaption = stripCardNameFromCaption(rawText.replace(/\[[^\]]+\]/g, ''), card.name);
+      const zoneMeta = extractZoneMeta(rawText);
+      const actionCaption = stripCardNameFromCaption(rawText, card.name, zoneMeta);
+      return { btn, card, rawText, zoneMeta, actionCaption };
+    });
 
+    // ถ้ามีตัวเลือกมาจาก 2 โซนขึ้นไป (เช่น สนาม vs นรก, กองการ์ด vs นรก, มือ vs นรก) → แบ่งกล่องแยกฝั่งตามโซนให้เห็นชัดทันที!
+    const distinctZoneKeys = [...new Set(enriched.map(e => e.zoneMeta ? e.zoneMeta.groupKey : null).filter(Boolean))];
+    const shouldGroupByZone = distinctZoneKeys.length >= 2;
+    const groupOrder = ['board', 'hand', 'grave', 'deck', 'void', 'opp-grave'];
+    const groupContainers = new Map();
+
+    if (shouldGroupByZone) {
+      grid.classList.add('is-zone-grouped');
+      const orderedKeys = [...distinctZoneKeys].sort((a, b) => {
+        const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      orderedKeys.forEach(gk => {
+        const sample = enriched.find(e => e.zoneMeta && e.zoneMeta.groupKey === gk);
+        const count = enriched.filter(e => e.zoneMeta && e.zoneMeta.groupKey === gk).length;
+        const sec = document.createElement('section');
+        sec.className = `um-zone-group is-zone-${sample.zoneMeta.kind}`;
+        sec.innerHTML = `<div class="um-zone-group-head"><span>${sample.zoneMeta.groupTitle}</span><b>${count} ใบ</b></div><div class="um-zone-group-cards"></div>`;
+        grid.appendChild(sec);
+        groupContainers.set(gk, sec.querySelector('.um-zone-group-cards'));
+      });
+      if (enriched.some(e => !e.zoneMeta)) {
+        const sec = document.createElement('section');
+        sec.className = 'um-zone-group is-zone-other';
+        sec.innerHTML = `<div class="um-zone-group-head"><span>อื่น ๆ</span></div><div class="um-zone-group-cards"></div>`;
+        grid.appendChild(sec);
+        groupContainers.set('_other', sec.querySelector('.um-zone-group-cards'));
+      }
+    }
+
+    enriched.forEach(({ btn, card, rawText, zoneMeta, actionCaption }, idx) => {
       const item = document.createElement('div');
-      item.className = 'um-card-pick-item' + (btn.disabled ? ' is-disabled' : '');
+      item.className = 'um-card-pick-item' + (btn.disabled ? ' is-disabled' : '') + (zoneMeta ? ` has-zone is-zone-${zoneMeta.kind}` : '');
       item.dataset.cardKey = card.uid || card.id || card.name || '';
+      if (zoneMeta) item.dataset.zone = zoneMeta.kind;
       item.title = rawText;
+
+      if (zoneMeta) {
+        const zBadge = document.createElement('span');
+        zBadge.className = `um-pick-zone-badge is-zone-${zoneMeta.kind}`;
+        zBadge.textContent = zoneMeta.badge;
+        item.appendChild(zBadge);
+      }
 
       let cardEl;
       if (typeof window.createCardElement === 'function') {
@@ -290,13 +389,16 @@
           // สลับเลือกการ์ดนี้
           grid.querySelectorAll('.um-card-pick-item.is-selected').forEach(el => el.classList.remove('is-selected'));
           item.classList.add('is-selected');
-          selectedEntry = { btn, card };
+          selectedEntry = { btn, card, zoneMeta };
 
-          // เปิดการใช้งานปุ่มยืนยัน
+          // เปิดการใช้งานปุ่มยืนยัน (ระบุโซนต้นทางด้วยถ้ามี เพื่อกันกดผิดฝั่ง)
+          const zoneSuffix = zoneMeta ? ` (${zoneMeta.badge})` : '';
           confirmBtn.disabled = false;
           confirmBtn.style.opacity = '1';
           confirmBtn.style.cursor = 'pointer';
-          confirmBtn.textContent = isDiscard ? `✅ ยืนยันการทิ้ง "${card.name}"` : `✅ ยืนยัน "${card.name}"`;
+          confirmBtn.textContent = isDiscard
+            ? `✅ ยืนยันการทิ้ง "${card.name}"${zoneSuffix}`
+            : `✅ ยืนยัน "${card.name}"${zoneSuffix}`;
         });
 
         item.addEventListener('dblclick', (e) => {
@@ -308,7 +410,10 @@
 
       btn.style.display = 'none';
       btn._umItem = item; // ตัวชี้เป้าโหมดฝึกใช้ชี้รูปการ์ดแทนปุ่มที่ถูกซ่อน
-      grid.appendChild(item);
+      const targetParent = shouldGroupByZone
+        ? (groupContainers.get(zoneMeta ? zoneMeta.groupKey : '_other') || grid)
+        : grid;
+      targetParent.appendChild(item);
 
       if (!reduce) {
         live.push(gsap.from(item, {

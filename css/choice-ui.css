@@ -417,9 +417,85 @@
   margin: 0;
   pointer-events: auto;
 }
-.um-pick-zone-badge {
-  display: none !important;
+/* แบ่งกลุ่มฝั่งโซนอัตโนมัติเมื่อตัวเลือกมาจาก 2 โซนขึ้นไป (เช่น สนาม vs นรก · กองการ์ด vs นรก · มือ vs นรก) */
+.um-card-pick-grid.is-zone-grouped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
 }
+.um-zone-group {
+  --zg-c: #f3c969;
+  --zg-rgb: 243, 201, 105;
+  flex: 1 1 200px;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(var(--zg-rgb), .12), rgba(10, 14, 30, .72) 55%);
+  border: 1.5px solid rgba(var(--zg-rgb), .42);
+}
+.um-zone-group.is-zone-board { --zg-c: #fbbf24; --zg-rgb: 251, 191, 36; }
+.um-zone-group.is-zone-hand { --zg-c: #38bdf8; --zg-rgb: 56, 189, 248; }
+.um-zone-group.is-zone-grave { --zg-c: #fb7185; --zg-rgb: 251, 113, 133; }
+.um-zone-group.is-zone-opp-grave { --zg-c: #f87171; --zg-rgb: 248, 113, 113; }
+.um-zone-group.is-zone-deck { --zg-c: #34d399; --zg-rgb: 52, 211, 153; }
+.um-zone-group.is-zone-void { --zg-c: #c084fc; --zg-rgb: 192, 132, 252; }
+.um-zone-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 11, 26, .8);
+  border: 1px solid rgba(var(--zg-rgb), .48);
+  font: 700 12.5px/1.2 var(--font-display, 'Kanit', sans-serif);
+  color: var(--zg-c);
+}
+.um-zone-group-head b {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--zg-rgb), .18);
+  color: #fff;
+}
+.um-zone-group-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ป้ายบอกโซนต้นทางบนหัวการ์ดทุกใบ (ชัดเจนแม้มีโซนเดียวหรือหลายโซน) */
+.um-pick-zone-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  border-radius: 7px;
+  font: 800 11px/1.2 var(--font-display, 'Kanit', sans-serif);
+  letter-spacing: .01em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fde68a;
+  background: rgba(243, 201, 105, .18);
+  border: 1px solid rgba(243, 201, 105, .52);
+}
+.um-pick-zone-badge.is-zone-board { color: #fde68a; background: rgba(245, 158, 11, .22); border-color: rgba(251, 191, 36, .65); }
+.um-pick-zone-badge.is-zone-hand { color: #bae6fd; background: rgba(14, 165, 233, .22); border-color: rgba(56, 189, 248, .65); }
+.um-pick-zone-badge.is-zone-grave,
+.um-pick-zone-badge.is-zone-opp-grave { color: #fecdd3; background: rgba(225, 29, 72, .24); border-color: rgba(251, 113, 133, .65); }
+.um-pick-zone-badge.is-zone-deck { color: #a7f3d0; background: rgba(16, 185, 129, .22); border-color: rgba(52, 211, 153, .65); }
+.um-pick-zone-badge.is-zone-void { color: #e9d5ff; background: rgba(147, 51, 234, .24); border-color: rgba(192, 132, 252, .65); }
 .um-pick-caption {
   display: block;
   width: 100%;

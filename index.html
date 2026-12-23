@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="css/holo.css?v=20261219a">
   <link rel="stylesheet" href="css/lobby-motion.css">
   <link rel="stylesheet" href="css/ui-motion.css?v=20261116b">
-  <link rel="stylesheet" href="css/choice-ui.css?v=20261219m">
+  <link rel="stylesheet" href="css/choice-ui.css?v=20261223a">
   <link rel="stylesheet" href="css/panel-motion.css">
   <link rel="stylesheet" href="css/lobby.css?v=20261219d">
   <link rel="stylesheet" href="css/auth.css?v=20261223b">
@@ -51,9 +51,10 @@
   <link rel="stylesheet" href="css/hud.css?v=20261219b">
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
-  <link rel="stylesheet" href="css/howto.css?v=20261127a">
+  <link rel="stylesheet" href="css/howto.css?v=20261223a">
+  <link rel="stylesheet" href="css/puzzles.css?v=20261223c">
   <link rel="stylesheet" href="css/battle-3d.css?v=20261223i">
-  <link rel="stylesheet" href="css/mobile.css?v=20261223h">
+  <link rel="stylesheet" href="css/mobile.css?v=20261223k">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -179,78 +180,151 @@
           <span class="lb-mode-desc">ตะลุยบอส 9 ชั้น · เด็คจัดเต็มตามระดับ + สมอง AI พิเศษ · รับโบนัสเคลียร์ครั้งแรก</span>
           <i class="lb-mode-shine" aria-hidden="true"></i><i class="lb-mode-ring" aria-hidden="true"></i>
         </button>
+        <button type="button" class="lb-mode lb-mode-puzzle" id="btn-lobby-puzzles">
+          <svg class="lb-mode-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M21 10a4 4 0 0 1 8 0h7a2 2 0 0 1 2 2v7a4 4 0 0 1 0 8v9a2 2 0 0 1-2 2h-9a4 4 0 0 0-8 0h-7a2 2 0 0 1-2-2v-7a4 4 0 0 0 0-8v-9a2 2 0 0 1 2-2h9z"/></svg>
+          <span class="pz-mode-badge" id="nav-puzzle-badge">0/9</span>
+          <span class="lb-mode-title">🧩 โจทย์ปิดเกม 1 เทิร์น (Lethal Puzzles)</span>
+          <span class="lb-mode-desc">ฝึกอ่านบอร์ด &amp; จัดลำดับคอมโบปิดเกม 9 โจทย์ ครบทั้ง 9 เด็ค · มีคำใบ้ทีละขั้น + รับรางวัลครั้งแรก</span>
+          <i class="lb-mode-shine" aria-hidden="true"></i><i class="lb-mode-ring" aria-hidden="true"></i>
+        </button>
       </div>
       <button type="button" class="lb-dialog-close" id="lb-mode-close">ยกเลิก</button>
       </div>
     </dialog>
 
-    <!-- หน้าต่าง: วิธีเล่น & คัมภีร์คอมโบ 6 เด็ค -->
+    <!-- หน้าต่าง: วิธีเล่น, คัมภีร์คอมโบ 9 เด็ค & โจทย์ปิดเกม -->
     <dialog id="lb-howto-dialog" class="lb-dialog lb-howto-wide" aria-labelledby="lb-howto-title">
       <div class="lb-howto-header">
-        <h2 id="lb-howto-title">📖 วิธีเล่น & คอมโบ</h2>
+        <h2 id="lb-howto-title">📖 วิธีเล่น · คอมโบ · โจทย์ปิดเกม</h2>
         <button type="button" class="bof-auth-close-x" data-close aria-label="ปิด">✕</button>
       </div>
 
-      <!-- แท็บสลับระหว่าง วิธีเล่นพื้นฐาน vs สอนคอมโบทั้ง 8 เด็ค -->
+      <!-- แท็บหลัก 4 แท็บ: กติกา / สนาม & สถานะ / คอมโบ 9 เด็ค / โจทย์ปิดเกม -->
       <div class="lb-howto-tabs" role="tablist">
-        <button type="button" class="lb-howto-tab is-active" data-howto-tab="rules">กติกาพื้นฐาน</button>
-        <button type="button" class="lb-howto-tab" data-howto-tab="zones">สนาม & สถานะ</button>
-        <button type="button" class="lb-howto-tab" data-howto-tab="combos">🔥 คอมโบทั้ง 9 เด็ค</button>
+        <button type="button" class="lb-howto-tab is-active" data-howto-tab="rules">กติกา</button>
+        <button type="button" class="lb-howto-tab" data-howto-tab="zones">สนาม &amp; สถานะ</button>
+        <button type="button" class="lb-howto-tab" data-howto-tab="combos">🔥 คอมโบ 9 เด็ค</button>
+        <button type="button" class="lb-howto-tab" data-howto-tab="puzzles">🧩 โจทย์ปิดเกม<span class="hw-tab-badge" id="howto-puzzle-tab-badge">0/9</span></button>
       </div>
 
-      <!-- มุมมองที่ 1: วิธีเล่นเข้าใจง่าย -->
+      <!-- มุมมองที่ 1: วิธีเล่นเข้าใจง่าย + ลำดับเฟส + ป้ายสีสกิล 5 สี -->
       <div class="lb-howto-pane is-active" id="howto-pane-rules">
+        <div class="hw-flow-bar" aria-label="ลำดับเฟสใน 1 เทิร์น">
+          <div class="hw-flow-step">
+            <span class="hw-flow-tag">Phase 1</span>
+            <b>Start / Draw</b>
+            <small>ลุก Stand + จั่ว 1 ใบ</small>
+          </div>
+          <div class="hw-flow-step">
+            <span class="hw-flow-tag">Phase 2</span>
+            <b>Main Phase</b>
+            <small>ลงยูนิต · สกิล · เวท 1 ใบ</small>
+          </div>
+          <div class="hw-flow-step">
+            <span class="hw-flow-tag">Phase 3</span>
+            <b>Battle Phase</b>
+            <small>สั่งยูนิต Stand โจมตี</small>
+          </div>
+          <div class="hw-flow-step">
+            <span class="hw-flow-tag">Phase 4</span>
+            <b>End Phase</b>
+            <small>สกิลจบเทิร์น · สลับตา</small>
+          </div>
+        </div>
+
         <div class="hw-rules-grid">
           <div class="hw-rule-card is-goal">
             <span class="hw-step-num">1</span>
             <div class="hw-rule-body">
               <strong>🎯 เป้าหมายชนะ</strong>
-              <p>โจมตี <b>Leader</b> อีกฝ่ายให้ <b>HP เหลือ 0</b> (เริ่มต้น 6 HP) หรือทำตามเงื่อนไขชนะพิเศษของการ์ด</p>
+              <p>โจมตี <b>Leader</b> อีกฝ่ายให้ <b>HP เหลือ 0</b> (เริ่มต้น 6 HP · ตีเข้าแต่ละครั้งลด <b>1 HP</b>) หรือทำตามเงื่อนไขชนะพิเศษของการ์ด</p>
             </div>
           </div>
           <div class="hw-rule-card">
             <span class="hw-step-num">2</span>
             <div class="hw-rule-body">
-              <strong>🃏 เริ่มเกม &amp; การจั่ว</strong>
-              <p>เด็คมี 21 ใบ (Leader 1 + การ์ด 20) · จั่วเริ่มต้น <b>5 ใบ</b> เปลี่ยนมือได้สูงสุด <b>2 ใบ</b> · เข้าเทิร์นจั่วเพิ่ม <b>1 ใบ</b></p>
+              <strong><svg class="hw-rule-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="12" height="16" rx="2"/><path d="M8 21h10a2 2 0 0 0 2-2V7"/></svg> เริ่มเกม &amp; การจั่ว</strong>
+              <p>เด็คมี 21 ใบ (Leader 1 + การ์ด 20) · จั่วเริ่มต้น <b>5 ใบ</b> เปลี่ยนมือ (Mulligan) ได้สูงสุด <b>2 ใบ</b> · เข้าเทิร์นจั่วเพิ่ม <b>1 ใบ</b></p>
             </div>
           </div>
           <div class="hw-rule-card">
             <span class="hw-step-num">3</span>
             <div class="hw-rule-body">
               <strong>⚡ Main Phase (ช่วงเตรียมตัว)</strong>
-              <p>ลงยูนิตได้ไม่จำกัด (สูงสุด 3 ช่อง) · กดใช้สกิลยูนิต/Leader · ร่าย <b>Normal Spell</b> ได้เทิร์นละ <b>1 ใบ</b></p>
+              <p>ลงยูนิตได้ไม่จำกัด (สูงสุด 3 ช่อง · ลงทับใบเก่าได้) · กดใช้สกิลยูนิต/Leader · ร่าย <b>Normal Spell</b> ได้เทิร์นละ <b>1 ใบ</b></p>
             </div>
           </div>
           <div class="hw-rule-card">
             <span class="hw-step-num">4</span>
             <div class="hw-rule-body">
               <strong>⚔️ Battle Phase (ช่วงโจมตี)</strong>
-              <p>สั่งยูนิตที่ตั้งอยู่ (<b>Stand</b>) โจมตี · พลังโจมตี <b>≥</b> พลังเป้าหมาย = ทำลายยูนิตนั้น (ตี Leader ลด 1 HP)</p>
+              <p>สั่งยูนิตที่ <b>Stand</b> โจมตี · สู้ยูนิต: พลังเรา <b>≥</b> ศัตรู = ทำลาย (พลังเท่ากัน = ตายคู่) · ตี Leader = ลด <b>1 HP</b> เสมอ</p>
             </div>
           </div>
           <div class="hw-rule-card">
             <span class="hw-step-num">5</span>
             <div class="hw-rule-body">
-              <strong>🛡️ ป้องกัน &amp; เวทสวนกลับ</strong>
-              <p>เมื่อถูกโจมตี เลือกยูนิตที่ <b>Stand</b> มารับดาเมจแทน (<b>Intercept</b>) หรือร่าย <b>Reaction Spell</b> (เทิร์นละ 1 ใบ)</p>
+              <strong>🛡️ ป้องกัน (Intercept) &amp; เวทรีแอคชั่น</strong>
+              <p>เมื่อ Leader ถูกโจมตี เลือกยูนิตฝั่งเราที่ <b>Stand</b> โดดมารับแทนแล้วนอน <b>Rest</b> หรือร่าย <b>Reaction Spell</b> (เทิร์นละ 1 ใบ)</p>
             </div>
           </div>
         </div>
 
-        <div class="lb-howto-tutorial-banner">
-          <div>
-            <strong>🎓 มือใหม่เพิ่งเริ่มเล่นใช่ไหม?</strong>
-            <p>เข้าโหมดฝึกสอนแบบจับมือทำทีละขั้น (สอนลงยูนิต → ใช้สกิล → ร่ายเวท → โจมตีชนะ!)</p>
+        <div class="hw-skill-legend">
+          <div class="hw-skill-legend-head">
+            <strong>🏷️ สีป้ายสกิลบนการ์ด (อ่านปุ๊บรู้จังหวะทันที)</strong>
+            <small>ตรงตามสีบนการ์ดจริงในเกม</small>
           </div>
-          <button type="button" class="btn lb-start-tutorial-btn" id="btn-start-interactive-tutorial">
-            ▶️ เริ่มโหมดฝึกสอนเล่นจริง
-          </button>
+          <div class="hw-skill-chips">
+            <span class="hw-sk-chip"><span class="hw-sk-badge is-auto">ออโต้</span> ทำงานเองเมื่อเงื่อนไขครบ</span>
+            <span class="hw-sk-chip"><span class="hw-sk-badge is-cont">ต่อเนื่อง</span> แสดงผลค้างไว้ตลอด</span>
+            <span class="hw-sk-chip"><span class="hw-sk-badge is-act">สั่งใช้งาน</span> กดสั่งใช้เองใน Main/จังหวะระบุ</span>
+            <span class="hw-sk-chip"><span class="hw-sk-badge is-death">คำสั่งเสีย</span> ทำงานเมื่อถูกทำลาย</span>
+            <span class="hw-sk-chip"><span class="hw-sk-badge is-spell">เวท / รีแอค</span> เวทปกติ · รีแอคชั่น · แลนด์สเปล</span>
+          </div>
+        </div>
+
+        <div class="hw-cta-grid">
+          <div class="lb-howto-tutorial-banner">
+            <div>
+              <strong>🎓 มือใหม่เพิ่งเริ่มเล่น?</strong>
+              <p>เข้าโหมดฝึกสอนจับมือทำทีละขั้น (ลงยูนิต → ใช้สกิล → ร่ายเวท → โจมตีชนะ!)</p>
+            </div>
+            <button type="button" class="btn lb-start-tutorial-btn" id="btn-start-interactive-tutorial">
+              ▶️ เริ่มโหมดฝึกสอนเล่นจริง
+            </button>
+          </div>
+
+          <div class="lb-howto-tutorial-banner lb-howto-puzzle-banner">
+            <div>
+              <strong>🧩 อยากฝึกอ่านบอร์ดปิดเกม?</strong>
+              <p>ลุย 9 โจทย์ปิดเกมใน 1 เทิร์น ครบทั้ง 9 เด็ค พร้อมคำใบ้และรางวัลเคลียร์ครั้งแรก!</p>
+            </div>
+            <button type="button" class="btn lb-start-puzzle-btn" id="btn-howto-open-puzzles">
+              🧩 เปิดโจทย์ปิดเกม 1 เทิร์น
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- มุมมองที่ 2: โซนสนาม & กฎสำคัญที่ควรรู้ -->
+      <!-- มุมมองที่ 2: แผนผังสนามย่อ & โซนสถานะ -->
       <div class="lb-howto-pane" id="howto-pane-zones" style="display: none;">
+        <div class="hw-board-map">
+          <div class="hw-board-map-title">🗺️ แผนผังโซนสนามฝั่งเรา</div>
+          <div class="hw-map-grid">
+            <div class="hw-map-cell is-void"><b>มิติมืด</b><small>ออกจากเกม</small></div>
+            <div class="hw-map-cell is-slot"><b>ช่อง 1</b><small>ยูนิต</small></div>
+            <div class="hw-map-cell is-slot"><b>ช่อง 2</b><small>ยูนิต</small></div>
+            <div class="hw-map-cell is-slot"><b>ช่อง 3</b><small>ยูนิต</small></div>
+            <div class="hw-map-cell is-drop"><b>นรก</b><small>Drop Zone</small></div>
+          </div>
+          <div class="hw-map-subrow">
+            <span>👑 <b>Leader</b> (6 HP · สกิลประจำเด็ค)</span>
+            <span>📚 <b>กองการ์ด</b> (จั่วเข้าเทิร์น · หมดกอง = แพ้)</span>
+            <span>✋ <b>การ์ดบนมือ</b> (แตะค้าง/คลิกดูสกิลเต็มได้)</span>
+          </div>
+        </div>
+
         <div class="lb-zones-guide-grid">
           <div class="lb-zone-guide-card">
             <strong>👑 สนาม 3 ช่อง &amp; การวางทับ</strong>
@@ -280,6 +354,13 @@
               <li><b>มิติมืด:</b> ออกจากเกม (ใช้ทำเงื่อนไขเด็คไดโน, สิ้นโลก, ปีศาจ)</li>
             </ul>
           </div>
+          <div class="lb-zone-guide-card is-wide">
+            <strong>⚔️ สูตรคำนวณการต่อสู้ด่วน</strong>
+            <ul class="hw-zone-list">
+              <li><b>ตีมอนสเตอร์:</b> พลังเรา <b>&gt;</b> พลังศัตรู = ศัตรูถูกทำลาย · พลัง <b>=</b> กัน = ถูกทำลายทั้งคู่ · พลัง <b>&lt;</b> = ตัวตีเราถูกทำลาย</li>
+              <li><b>ตี Leader:</b> ไม่ว่าพลังเท่าไร ลดเลือด Leader <b>1 HP เสมอ</b> (ยกเว้นมีสกิลยิง HP เพิ่ม) — ฝั่งรับเลือกยูนิต <b>Stand</b> โดด Intercept แทนได้!</li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -287,6 +368,11 @@
       <div class="lb-howto-pane" id="howto-pane-combos" style="display: none;">
         <div class="lb-combo-deck-selector" id="howto-combo-deck-tabs"></div>
         <div id="howto-combo-content" class="lb-combo-content-box"></div>
+      </div>
+
+      <!-- มุมมองที่ 4: โจทย์ปิดเกมใน 1 เทิร์น (Lethal Puzzles) -->
+      <div class="lb-howto-pane" id="howto-pane-puzzles" style="display: none;">
+        <div id="howto-puzzle-catalog"></div>
       </div>
 
       <button type="button" class="lb-btn lb-btn-primary lb-dialog-ok" data-close>เข้าใจแล้ว</button>
@@ -1218,7 +1304,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261220j"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261223b"></script>
+  <script src="js/game.js?v=20261223e"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1240,7 +1326,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="js/lobby-motion.js"></script>
   <script src="js/ui-motion.js"></script>
-  <script src="js/choice-ui.js?v=20261219j"></script>
+  <script src="js/choice-ui.js?v=20261223a"></script></script>
   <script src="js/panel-motion.js"></script>
   <script src="js/flow-motion.js"></script>
   <script src="js/fx-particles.js"></script>
@@ -1250,12 +1336,13 @@
   <script src="js/card-3d.js"></script>
   <script src="js/card-dissolve.js?v=20261219c"></script>
   <script src="js/deck-fx.js?v=20261121R"></script>
-  <script src="js/combo-replays-data.js?v=20261121R"></script>
-  <script src="js/combo-replay.js?v=20261121R"></script>
-  <script src="js/howto-motion.js"></script>
+  <script src="js/combo-replays-data.js?v=20261223a"></script>
+  <script src="js/combo-replay.js?v=20261223a"></script>
+  <script src="js/howto-motion.js?v=20261223b"></script>
   <script src="js/tutorial-coach.js"></script>
   <script src="js/quests.js"></script>
   <script src="js/boss-tower.js?v=20261220l"></script>
+  <script src="js/puzzles.js?v=20261223a"></script>
   <script src="js/mobile.js?v=20261223a"></script>
   <script src="js/battle-3d.js?v=20261223g"></script>
 </body>
