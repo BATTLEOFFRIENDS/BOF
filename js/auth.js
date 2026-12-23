@@ -6,9 +6,13 @@
    1. ไปที่ https://console.firebase.google.com/ สร้างโปรเจกต์ใหม่
    2. Authentication > Sign-in method > เปิดใช้งาน "Email/Password"
       + Settings > Authorized domains > เพิ่มโดเมนเว็บ (เช่น battleoffriends.github.io)
-   3. Firestore Database > Create Database (เลือก asia-southeast1) แล้วตั้ง Security Rules
-      ให้เจ้าของบัญชีเข้าถึงได้เฉพาะเอกสารของตัวเอง:
-        match /bof_users/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+   3. Firestore Database > Create Database (เลือก asia-southeast3) แล้วตั้ง Security Rules
+      ให้เจ้าของบัญชีเข้าถึงได้เฉพาะเอกสารของตัวเอง (รองรับชื่อเอกสารแบบ username__uid และ uid เดิม):
+        match /bof_users/{docId} {
+          allow read, write: if request.auth != null
+            && (docId == request.auth.uid
+                || (docId.split('__').size() == 2 && docId.split('__')[1] == request.auth.uid));
+        }
    4. Project Settings > สร้าง Web App (</>) แล้วนำค่า firebaseConfig มาวางใน BOF_FIREBASE_CONFIG ด้านล่าง
    * หากยังไม่ได้ใส่ค่า BOF_FIREBASE_CONFIG ระบบจะทำงานโหมดบัญชีประจำเครื่อง + รหัสย้ายเครื่องอัตโนมัติ
    ============================================================================ */
@@ -124,6 +128,37 @@
     let hex = '';
     for (const b of bytes) hex += b.toString(16).padStart(2, '0');
     return `u_${hex}@bof-tcg.app`;
+  }
+
+  function syntheticEmailToUsernameKey(email) {
+    const m = /^u_([0-9a-f]+)@bof-tcg\.app$/i.exec(String(email || '').trim());
+    if (!m || m[1].length % 2 !== 0) return '';
+    try {
+      const hex = m[1];
+      const bytes = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < hex.length; i += 2) {
+        bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
+      }
+      return new TextDecoder().decode(bytes);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // สร้างรหัสเอกสาร Firestore แบบ "ชื่อผู้ใช้__UID" เพื่อให้อ่านชื่อคนเล่นได้ทันทีใน Console โดยยังล็อกสิทธิ์ 100%
+  function getCloudDocId(uid, username) {
+    if (!uid) return '';
+    let base = usernameKey(username || '');
+    if (!base && fbAuth && fbAuth.currentUser && fbAuth.currentUser.email) {
+      base = syntheticEmailToUsernameKey(fbAuth.currentUser.email);
+    }
+    const safe = base
+      .replace(/[\/\\]+/g, '-')
+      .replace(/__+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .replace(/^\.+$/, 'user')
+      .trim();
+    return safe ? `${safe}__${uid}` : uid;
   }
 
   function mapFirebaseAuthError(err, fallbackMsg) {
@@ -414,6 +449,28 @@
     }
   }
 
+  async function writeCloudProfile(uid, profile, opts = {}) {
+    if (!firebaseReady || !fbDb || !uid) return false;
+    const payload = buildCloudProfilePayload(profile);
+    const namedId = getCloudDocId(uid, profile && profile.username);
+    const merge = Boolean(opts.merge);
+    const ref = fbDb.collection('bof_users').doc(namedId);
+    try {
+      if (merge) await ref.set(payload, { merge: true });
+      else await ref.set(payload);
+      return true;
+    } catch (e) {
+      // ถอยไปใช้ bof_users/{uid} ชั่วคราวหากยังไม่ได้กดอัปเดต Firestore Rules
+      if (namedId !== uid && e && (e.code === 'permission-denied' || String(e.message || '').includes('permission'))) {
+        const legacyRef = fbDb.collection('bof_users').doc(uid);
+        if (merge) await legacyRef.set(payload, { merge: true });
+        else await legacyRef.set(payload);
+        return true;
+      }
+      throw e;
+    }
+  }
+
   /* ---------------- บันทึกและซิงค์โปรไฟล์ ---------------- */
   async function persistCurrentUserProfile(opts = {}) {
     if (!currentUser) return;
@@ -431,10 +488,9 @@
       localStorage.setItem(STORAGE_SESSION_KEY, key);
     } catch (e) {}
 
-    if (!opts.skipCloud && firebaseReady && fbDb && currentUser.uid && !String(currentUser.uid).startsWith('local_')) {
+    if (!opts.skipCloud && firebaseReady && fbDb && isCloudSyncedUser(currentUser)) {
       try {
-        const cloudPayload = buildCloudProfilePayload(currentUser);
-        await fbDb.collection('bof_users').doc(currentUser.uid).set(cloudPayload, { merge: true });
+        await writeCloudProfile(currentUser.uid, currentUser, { merge: true });
       } catch (e) {
         console.warn('[BOF Auth] ซิงค์ขึ้น Cloud ไม่สำเร็จ:', e);
       }
@@ -448,10 +504,33 @@
 
   async function pullLatestFromCloud(uid, fallbackUsername = '') {
     if (!firebaseReady || !fbDb || !uid) return null;
+    const namedId = getCloudDocId(uid, fallbackUsername);
+    if (namedId && namedId !== uid) {
+      try {
+        const namedDoc = await fbDb.collection('bof_users').doc(namedId).get();
+        if (namedDoc.exists) {
+          return hydrateProfileFromCloud(uid, fallbackUsername, namedDoc.data());
+        }
+      } catch (e) {
+        // กรณียังไม่ได้อัปเดต Rules -> อ่านจาก bof_users/{uid} เดิมด้านล่าง
+      }
+    }
     try {
-      const doc = await fbDb.collection('bof_users').doc(uid).get();
-      if (!doc.exists) return null;
-      return hydrateProfileFromCloud(uid, fallbackUsername, doc.data());
+      const legacyDoc = await fbDb.collection('bof_users').doc(uid).get();
+      if (!legacyDoc.exists) return null;
+      const data = legacyDoc.data();
+      const profile = hydrateProfileFromCloud(uid, fallbackUsername, data);
+      // ย้ายเอกสารเดิม (bof_users/{uid}) ไปเป็น bof_users/{username}__{uid} อัตโนมัติเมื่อ Rules พร้อมแล้ว
+      const targetId = getCloudDocId(uid, profile.username);
+      if (targetId && targetId !== uid) {
+        try {
+          await fbDb.collection('bof_users').doc(targetId).set(data, { merge: true });
+          await fbDb.collection('bof_users').doc(uid).delete();
+        } catch (migErr) {
+          // ถ้าย้ายไม่สำเร็จ (เช่น ยังไม่อัปเดต Rules) ไม่ลบเอกสารเดิมแน่นอน
+        }
+      }
+      return profile;
     } catch (e) {
       console.warn('[BOF Auth] ดึงข้อมูลจาก Cloud ไม่สำเร็จ:', e);
       return null;
@@ -516,7 +595,7 @@
           createdAt: Date.now(),
           updatedAt: Date.now()
         };
-        await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(profile));
+        await writeCloudProfile(uid, profile);
         currentUser = profile;
         applyProfileDeckToGame(profile);
         await persistCurrentUserProfile({ skipCloud: true });
@@ -621,7 +700,7 @@
     delete upgraded.passwordHash;
     delete upgraded._backupFromKey;
 
-    await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(upgraded));
+    await writeCloudProfile(uid, upgraded);
 
     const db = loadLocalAccounts();
     if (oldKey !== newKey && db[oldKey] && !isCloudSyncedUser(db[oldKey])) {
@@ -686,7 +765,7 @@
           if (localPassMatches && cloudIsFresh && localScore > cloudScore) {
             currentUser = { ...localRec, uid, username: localRec.username || username, updatedAt: Date.now() };
             delete currentUser.passwordHash;
-            await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(currentUser));
+            await writeCloudProfile(uid, currentUser);
             applyProfileDeckToGame(currentUser);
             await persistCurrentUserProfile({ skipCloud: true });
             document.dispatchEvent(new CustomEvent('bof:economy'));
@@ -719,7 +798,7 @@
             const uid = cred.user.uid;
             currentUser = { ...localRec, uid, username: localRec.username || username, updatedAt: Date.now() };
             delete currentUser.passwordHash;
-            await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(currentUser));
+            await writeCloudProfile(uid, currentUser);
             applyProfileDeckToGame(currentUser);
             await persistCurrentUserProfile({ skipCloud: true });
             document.dispatchEvent(new CustomEvent('bof:economy'));
