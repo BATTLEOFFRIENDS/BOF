@@ -48,8 +48,59 @@
   let firebaseReady = false;
   let fbAuth = null;
   let fbDb = null;
+  let pendingAuthNotice = '';
 
   /* ---------------- ฟังก์ชันช่วยเหลือจัดการข้อมูล ---------------- */
+  function isCloudSyncedUser(u) {
+    return Boolean(u && u.uid && !String(u.uid).startsWith('local_'));
+  }
+
+  function profileProgressScore(p) {
+    if (!p || typeof p !== 'object') return 0;
+    const cardCopies = p.ownedCards && typeof p.ownedCards === 'object'
+      ? Object.values(p.ownedCards).reduce((sum, n) => sum + Number(n || 0), 0)
+      : 0;
+    const cosmetics = Array.isArray(p.ownedCosmetics) ? p.ownedCosmetics.length : 0;
+    return (Number(p.packsOpened || 0) * 10)
+      + ((Number(p.wins || 0) + Number(p.losses || 0)) * 5)
+      + cardCopies
+      + (cosmetics * 10);
+  }
+
+  function backupUnsyncedLocalAccount(db, key, localRec) {
+    const baseName = String((localRec && localRec.username) || key)
+      .replace(/\s*\(เก่าในเครื่อง(?:\s*\d+)?\)\s*$/, '')
+      .trim() || key;
+    const existing = Object.values(db || {}).find(rec =>
+      rec && String(rec.uid || '').startsWith('local_backup_') &&
+      rec._backupFromKey === key &&
+      Number(rec.createdAt || 0) === Number(localRec.createdAt || 0)
+    );
+    if (existing) return existing.username;
+
+    let suffix = 0;
+    let backupUsername = `${baseName} (เก่าในเครื่อง)`;
+    let backupKey = usernameKey(backupUsername);
+    while (db[backupKey]) {
+      suffix++;
+      backupUsername = `${baseName} (เก่าในเครื่อง ${suffix})`;
+      backupKey = usernameKey(backupUsername);
+    }
+    const extras = readUserExtraProgress(key);
+    const btProg = extras.bossTowerProgress || localRec.bossTowerProgress || null;
+    const pzProg = extras.puzzleProgress || localRec.puzzleProgress || null;
+    db[backupKey] = {
+      ...localRec,
+      uid: `local_backup_${Date.now()}`,
+      username: backupUsername,
+      _backupFromKey: key,
+      bossTowerProgress: btProg,
+      puzzleProgress: pzProg
+    };
+    writeUserExtraProgress(backupKey, btProg, pzProg);
+    return backupUsername;
+  }
+
   function isFirebaseConfigured() {
     return Boolean(
       BOF_FIREBASE_CONFIG.apiKey &&
@@ -279,11 +330,11 @@
     const key = usernameKey(profile.username);
     writeUserExtraProgress(key, profile.bossTowerProgress, profile.puzzleProgress);
     const db = loadLocalAccounts();
-    db[key] = { ...profile, updatedAt: Date.now() };
+    db[key] = { ...profile, uid: profile.uid || `local_import_${Date.now()}`, updatedAt: Date.now() };
     saveLocalAccounts(db);
     currentUser = db[key];
     applyProfileDeckToGame(currentUser);
-    await persistCurrentUserProfile();
+    await persistCurrentUserProfile({ skipCloud: !isCloudSyncedUser(currentUser) });
     return currentUser;
   }
 
@@ -442,6 +493,13 @@
       try {
         const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
         const uid = cred.user.uid;
+        // ป้องกันการเขียนทับบัญชีเก่าในเครื่องที่บังเอิญชื่อเดียวกัน
+        const localDb = loadLocalAccounts();
+        if (localDb[key] && !isCloudSyncedUser(localDb[key])) {
+          const backupName = backupUnsyncedLocalAccount(localDb, key, localDb[key]);
+          saveLocalAccounts(localDb);
+          pendingAuthNotice = `🎉 สมัครสมาชิกสำเร็จ! (พบบัญชีเก่าชื่อเดียวกันในเครื่อง ระบบสำรองไว้ในชื่อ "${backupName}" ให้แล้ว)`;
+        }
         const profile = {
           uid,
           username,
@@ -498,6 +556,90 @@
     return profile;
   }
 
+  async function enterLocalLegacySession(record, noticeMsg = '') {
+    if (firebaseReady && fbAuth && fbAuth.currentUser) {
+      try { await fbAuth.signOut(); } catch (e) {}
+    }
+    if (!record.ownedCards) {
+      const fallbackStarter = buildStarterDeckAndCollection(record.avatarId || 'L01');
+      record.ownedCards = fallbackStarter.starterOwned;
+      record.savedDeck = record.savedDeck || fallbackStarter.starterDeck;
+    }
+    if (typeof record.coins !== 'number') record.coins = 2000;
+    if (!record.uid) record.uid = `local_${Date.now()}`;
+    currentUser = record;
+    applyProfileDeckToGame(currentUser);
+    await persistCurrentUserProfile({ skipCloud: true, preserveUpdatedAt: true });
+    document.dispatchEvent(new CustomEvent('bof:economy'));
+    pendingAuthNotice = noticeMsg || '';
+    return currentUser;
+  }
+
+  async function upgradeLocalAccountToCloud(newUsernameRaw, newPasswordRaw) {
+    if (!firebaseReady || !fbAuth || !fbDb) {
+      throw new Error('ระบบ Cloud ยังไม่พร้อมใช้งานในขณะนี้');
+    }
+    if (!currentUser || isCloudSyncedUser(currentUser)) {
+      throw new Error('บัญชีนี้ซิงค์กับ Cloud เรียบร้อยแล้ว');
+    }
+    const newUsername = normalizeUsername(newUsernameRaw);
+    const newPassword = String(newPasswordRaw || '');
+    if (newUsername.length < 2 || newUsername.length > 20) {
+      throw new Error('ชื่อผู้ใช้ต้องมีความยาว 2 - 20 ตัวอักษร');
+    }
+    if (newPassword.length < 6) {
+      throw new Error('รหัสผ่านสำหรับบัญชี Cloud ต้องมีอย่างน้อย 6 ตัวอักษร');
+    }
+
+    const oldKey = usernameKey(currentUser.username);
+    const newKey = usernameKey(newUsername);
+    const oldExtras = readUserExtraProgress(oldKey);
+    const mergedBT = oldExtras.bossTowerProgress || currentUser.bossTowerProgress || null;
+    const mergedPZ = oldExtras.puzzleProgress || currentUser.puzzleProgress || null;
+    const email = usernameToSyntheticEmail(newUsername);
+
+    let uid;
+    try {
+      const cred = await fbAuth.createUserWithEmailAndPassword(email, newPassword);
+      uid = cred.user.uid;
+    } catch (err) {
+      if (err && err.code === 'auth/email-already-in-use') {
+        throw new Error(`ชื่อ "${newUsername}" มีอีกบัญชีใช้บน Cloud แล้ว กรุณาเปลี่ยนเป็นชื่ออื่น (เช่น ${newUsername}2) แล้วกดอัปโหลดอีกครั้ง`);
+      }
+      throw new Error(mapFirebaseAuthError(err, 'อัปโหลดบัญชีขึ้น Cloud ไม่สำเร็จ'));
+    }
+
+    writeUserExtraProgress(newKey, mergedBT, mergedPZ);
+    const upgraded = {
+      ...currentUser,
+      uid,
+      username: newUsername,
+      bossTowerProgress: mergedBT,
+      puzzleProgress: mergedPZ,
+      updatedAt: Date.now()
+    };
+    delete upgraded.passwordHash;
+    delete upgraded._backupFromKey;
+
+    await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(upgraded));
+
+    const db = loadLocalAccounts();
+    if (oldKey !== newKey && db[oldKey] && !isCloudSyncedUser(db[oldKey])) {
+      delete db[oldKey];
+    }
+    db[newKey] = upgraded;
+    saveLocalAccounts(db);
+    try {
+      localStorage.setItem(LAST_USER_KEY, newUsername);
+    } catch (e) {}
+
+    currentUser = upgraded;
+    applyProfileDeckToGame(currentUser);
+    await persistCurrentUserProfile({ skipCloud: true });
+    document.dispatchEvent(new CustomEvent('bof:economy'));
+    return currentUser;
+  }
+
   async function loginAccount(usernameRaw, passwordRaw) {
     const username = normalizeUsername(usernameRaw);
     const password = String(passwordRaw || '');
@@ -506,6 +648,23 @@
     }
 
     const key = usernameKey(username);
+    const db = loadLocalAccounts();
+    const localRec = db[key];
+    const passHash = await hashPassword(password);
+    const isLocalBackup = Boolean(localRec && String(localRec.uid || '').startsWith('local_backup_'));
+    const isUnsyncedLocal = Boolean(localRec && !isCloudSyncedUser(localRec));
+    const localPassMatches = Boolean(localRec && (!localRec.passwordHash || localRec.passwordHash === passHash));
+
+    // กรณีเลือกเข้าบัญชีเก่าที่ระบบสำรองไว้ในเครื่อง (หลบชื่อซ้ำกับบัญชี Cloud)
+    if (isLocalBackup) {
+      if (!localPassMatches) {
+        throw new Error('รหัสผ่านของบัญชีเก่าในเครื่องไม่ถูกต้อง');
+      }
+      return enterLocalLegacySession(
+        localRec,
+        '📂 เปิดบัญชีเก่าที่สำรองไว้แล้ว! ตั้งชื่อผู้ใช้ใหม่ + รหัสผ่านด้านล่างเพื่ออัปโหลดขึ้น Cloud ได้ทันที'
+      );
+    }
 
     if (firebaseReady && fbAuth && fbDb) {
       const email = usernameToSyntheticEmail(username);
@@ -513,18 +672,48 @@
         const cred = await fbAuth.signInWithEmailAndPassword(email, password);
         const uid = cred.user.uid;
         const cloudProfile = await pullLatestFromCloud(uid, username);
+
+        // ป้องกันข้อมูลบัญชีเก่าในเครื่องถูกทับ เมื่อชื่อผู้ใช้ + รหัสผ่านดันตรงกับอีกบัญชีบน Cloud
+        if (isUnsyncedLocal) {
+          const localScore = profileProgressScore(localRec);
+          const cloudScore = profileProgressScore(cloudProfile);
+          const cloudIsFresh = !cloudProfile || (
+            Number(cloudProfile.packsOpened || 0) === 0 &&
+            Number(cloudProfile.wins || 0) === 0 &&
+            Number(cloudProfile.losses || 0) === 0 &&
+            Number(cloudProfile.matches || 0) === 0
+          );
+          if (localPassMatches && cloudIsFresh && localScore > cloudScore) {
+            currentUser = { ...localRec, uid, username: localRec.username || username, updatedAt: Date.now() };
+            delete currentUser.passwordHash;
+            await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(currentUser));
+            applyProfileDeckToGame(currentUser);
+            await persistCurrentUserProfile({ skipCloud: true });
+            document.dispatchEvent(new CustomEvent('bof:economy'));
+            pendingAuthNotice = '🎉 พบบัญชีเก่าในเครื่องที่มีข้อมูลมากกว่า ระบบอัปโหลดข้อมูลเก่าทั้งหมดขึ้น Cloud ให้อัตโนมัติแล้ว!';
+            return currentUser;
+          }
+          if (localScore > 0) {
+            const backupName = backupUnsyncedLocalAccount(db, key, localRec);
+            saveLocalAccounts(db);
+            pendingAuthNotice = `✅ เข้าสู่บัญชี Cloud แล้ว — พบบัญชีเก่าในเครื่องชื่อเดียวกัน จึงสำรองไว้ในชื่อ "${backupName}" ให้แล้ว`;
+          }
+        }
+
         currentUser = cloudProfile || hydrateProfileFromCloud(uid, username, {});
         applyProfileDeckToGame(currentUser);
         await persistCurrentUserProfile({ skipCloud: Boolean(cloudProfile), preserveUpdatedAt: true });
         document.dispatchEvent(new CustomEvent('bof:economy'));
         return currentUser;
       } catch (err) {
-        // กรณีเคยสมัครแบบออฟไลน์ในเครื่องนี้มาก่อนเปิด Cloud -> อัปเกรดบัญชีขึ้น Cloud ให้อัตโนมัติโดยไม่เสียข้อมูล!
-        const db = loadLocalAccounts();
-        const localRec = db[key];
-        const passHash = await hashPassword(password);
-        const canMigrateLocal = localRec && String(localRec.uid || '').startsWith('local_') && (!localRec.passwordHash || localRec.passwordHash === passHash);
-        if (canMigrateLocal && err && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
+        // กรณีเคยมีบัญชีเก่าในเครื่องนี้ (ทั้งสมัครแบบออฟไลน์ หรือกู้จาก .bof/Sync Key) -> ไม่ล็อกเอาต์เด็ดขาด!
+        if (isUnsyncedLocal && localPassMatches) {
+          if (password.length < 6) {
+            return enterLocalLegacySession(
+              localRec,
+              '⚠️ รหัสผ่านเดิมสั้นกว่า 6 ตัวอักษร — เปิดบัญชีเก่าในเครื่องให้แล้ว! ตั้งรหัสผ่านใหม่ (≥ 6 ตัว) ด้านล่างเพื่ออัปโหลดขึ้น Cloud'
+            );
+          }
           try {
             const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
             const uid = cred.user.uid;
@@ -534,34 +723,32 @@
             applyProfileDeckToGame(currentUser);
             await persistCurrentUserProfile({ skipCloud: true });
             document.dispatchEvent(new CustomEvent('bof:economy'));
+            pendingAuthNotice = '🎉 อัปเกรดบัญชีเก่าของคุณขึ้น Cloud อัตโนมัติแล้ว! ล็อกอินได้ทุกเครื่องด้วยชื่อและรหัสเดิม';
             return currentUser;
           } catch (migErr) {
-            throw new Error(mapFirebaseAuthError(migErr, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
+            const code = migErr && migErr.code ? String(migErr.code) : '';
+            const notice = code === 'auth/email-already-in-use'
+              ? `⚠️ ชื่อ "${localRec.username || username}" มีอีกบัญชีใช้บน Cloud แล้ว — เปิดบัญชีเก่าในเครื่องให้แล้ว! สามารถเปลี่ยนเป็นชื่อใหม่แล้วกดอัปขึ้น Cloud ได้ด้านล่าง`
+              : (code === 'auth/weak-password'
+                ? '⚠️ รหัสผ่านเดิมสั้นกว่า 6 ตัวอักษร — เปิดบัญชีเก่าในเครื่องให้แล้ว! ตั้งรหัสผ่านใหม่ (≥ 6 ตัว) ด้านล่างเพื่ออัปโหลดขึ้น Cloud'
+                : '⚠️ ยังอัปขึ้น Cloud ไม่สำเร็จ — เปิดบัญชีเก่าในเครื่องให้แล้ว สามารถกดอัปโหลดด้านล่างภายหลังได้');
+            return enterLocalLegacySession(localRec, notice);
           }
+        }
+        if (isUnsyncedLocal && !localPassMatches) {
+          throw new Error(`รหัสผ่านไม่ถูกต้อง (พบบัญชีเก่า "${localRec.username}" ในเครื่องนี้ กรุณากรอกรหัสผ่านเดิมของบัญชีนี้)`);
         }
         throw new Error(mapFirebaseAuthError(err, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
       }
     }
 
-    const db = loadLocalAccounts();
-    const record = db[key];
-    if (!record) {
+    if (!localRec) {
       throw new Error(`⚠️ ไม่พบบัญชี "${username}" ในเครื่องนี้\n• หากคุณเคยสมัครในเครื่องอื่นไว้ ให้เลือกแท็บ "🔑 กู้คืน/ย้ายเครื่อง" เพื่อนำเข้าบัญชี\n• หรือเลือกแท็บ "สมัครสมาชิกใหม่" เพื่อสร้างบัญชีใหม่`);
     }
-    const passHash = await hashPassword(password);
-    if (record.passwordHash && record.passwordHash !== passHash) {
+    if (!localPassMatches) {
       throw new Error('รหัสผ่านไม่ถูกต้อง');
     }
-    if (!record.ownedCards) {
-      const fallbackStarter = buildStarterDeckAndCollection(record.avatarId || 'L01');
-      record.ownedCards = fallbackStarter.starterOwned;
-      record.savedDeck = record.savedDeck || fallbackStarter.starterDeck;
-    }
-    if (typeof record.coins !== 'number') record.coins = 2000;
-    currentUser = record;
-    applyProfileDeckToGame(currentUser);
-    await persistCurrentUserProfile();
-    return currentUser;
+    return enterLocalLegacySession(localRec);
   }
 
   async function logoutAccount() {
@@ -593,7 +780,9 @@
       if (nameEl) nameEl.textContent = currentUser.username;
       if (subEl) subEl.textContent = `ชนะ ${currentUser.wins || 0} · แพ้ ${currentUser.losses || 0}`;
       if (badgeEl) {
-        badgeEl.textContent = firebaseReady ? '☁️ ซิงค์แล้ว' : '✓ ล็อกอินแล้ว';
+        badgeEl.textContent = firebaseReady
+          ? (isCloudSyncedUser(currentUser) ? '☁️ ซิงค์แล้ว' : '⬆️ ยังไม่ขึ้น Cloud')
+          : '✓ ล็อกอินแล้ว';
         badgeEl.style.display = 'inline-block';
       }
     } else {
@@ -635,7 +824,9 @@
       const img = document.createElement('img');
       img.src = getAvatarImage(acc.avatarId || 'L01');
       const name = document.createElement('span');
-      name.textContent = acc.username;
+      const isLocalOnly = firebaseReady && !isCloudSyncedUser(acc);
+      const alreadyTagged = /\(เก่าในเครื่อง/.test(String(acc.username || ''));
+      name.textContent = (isLocalOnly && !alreadyTagged) ? `${acc.username} (เก่าในเครื่อง)` : acc.username;
       chip.appendChild(img);
       chip.appendChild(name);
       chip.addEventListener('click', () => {
@@ -646,7 +837,12 @@
           passInp.value = '';
           passInp.focus();
         }
-        setStatusMessage(`เลือกบัญชี "${acc.username}" แล้ว กรุณากรอกรหัสผ่าน`, false);
+        setStatusMessage(
+          isLocalOnly
+            ? `เลือกบัญชีเก่าในเครื่อง "${acc.username}" แล้ว กรอกรหัสผ่านเดิมเพื่อเปิด (เปลี่ยนชื่อและอัปขึ้น Cloud ได้ทันที)`
+            : `เลือกบัญชี "${acc.username}" แล้ว กรุณากรอกรหัสผ่าน`,
+          false
+        );
       });
       list.appendChild(chip);
     });
@@ -702,22 +898,100 @@
       if (sLosses) sLosses.textContent = String(losses);
       if (sWinrate) sWinrate.textContent = `${rate}%`;
 
+      const backupBox = profileView && profileView.querySelector('.bof-backup-box');
       const backupTitle = profileView && profileView.querySelector('.bof-backup-title');
       const backupDesc = profileView && profileView.querySelector('.bof-backup-desc');
       const backupBtns = profileView && profileView.querySelector('.bof-backup-btns');
+      const isSynced = firebaseReady && isCloudSyncedUser(currentUser);
+      const existingUpgradeBox = document.getElementById('bof-legacy-cloud-upgrade');
+      if (existingUpgradeBox) existingUpgradeBox.remove();
+
       if (backupTitle && backupDesc) {
-        if (firebaseReady) {
+        if (isSynced) {
           backupTitle.textContent = '☁️ ซิงค์ Cloud ข้ามเครื่องเปิดใช้งานแล้ว';
           backupDesc.textContent = 'ใช้ Username + Password เดิมเข้าเล่นได้ทุกเครื่องอัตโนมัติ (หรือสำรองไฟล์ .bof เก็บไว้ได้)';
+        } else if (firebaseReady) {
+          backupTitle.textContent = '⚠️ บัญชีเก่าในเครื่อง (ยังไม่ได้อัปขึ้น Cloud)';
+          backupDesc.textContent = 'การ์ดและเหรียญเดิมยังอยู่ครบ! ตั้งชื่อผู้ใช้ (ใช้ชื่อเดิม หรือเปลี่ยนชื่อใหม่ถ้าซ้ำกับอีกตัว) + รหัสผ่าน เพื่อย้ายขึ้น Cloud และเล่นข้ามเครื่องได้ทันที';
         } else {
           backupTitle.textContent = '📦 สำรองข้อมูล & ย้ายไปเล่นเครื่องอื่น';
           backupDesc.textContent = 'คัดลอกรหัสนี้ไปกรอกในเครื่องอื่น หรือดาวน์โหลดเก็บไว้ เพื่อเล่นบัญชีเดิมได้ทุกที่';
         }
       }
+
+      if (firebaseReady && !isSynced && backupBox && backupBtns) {
+        const cleanSuggest = String(currentUser.username || '')
+          .replace(/\s*\(เก่าในเครื่อง(?:\s*\d+)?\)\s*$/, '')
+          .trim();
+        const upgradeBox = document.createElement('div');
+        upgradeBox.id = 'bof-legacy-cloud-upgrade';
+        upgradeBox.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin:0 0 10px 0;padding:10px;border-radius:10px;background:rgba(245,158,11,0.10);border:1px solid rgba(251,191,36,0.45);';
+
+        const uInp = document.createElement('input');
+        uInp.type = 'text';
+        uInp.id = 'bof-upgrade-username';
+        uInp.className = 'bof-auth-input';
+        uInp.maxLength = 20;
+        uInp.value = cleanSuggest;
+        uInp.placeholder = 'ชื่อผู้ใช้บน Cloud (เปลี่ยนชื่อใหม่ได้ถ้าซ้ำ)';
+        uInp.style.cssText = 'height:36px;font-size:13px;';
+
+        const pwWrap = document.createElement('div');
+        pwWrap.className = 'bof-input-wrap';
+        const pInp = document.createElement('input');
+        pInp.type = 'password';
+        pInp.id = 'bof-upgrade-password';
+        pInp.className = 'bof-auth-input';
+        pInp.placeholder = 'ตั้งรหัสผ่านสำหรับ Cloud (อย่างน้อย 6 ตัวอักษร)';
+        pInp.style.cssText = 'height:36px;font-size:13px;';
+        const pwBtn = document.createElement('button');
+        pwBtn.type = 'button';
+        pwBtn.className = 'bof-pw-toggle';
+        pwBtn.setAttribute('aria-label', 'แสดง/ซ่อนรหัสผ่าน');
+        pwBtn.tabIndex = -1;
+        pwBtn.textContent = '👁️';
+        pwBtn.addEventListener('click', () => {
+          const isPass = pInp.type === 'password';
+          pInp.type = isPass ? 'text' : 'password';
+          pwBtn.textContent = isPass ? '🙈' : '👁️';
+        });
+        pwWrap.appendChild(pInp);
+        pwWrap.appendChild(pwBtn);
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.id = 'bof-btn-upgrade-cloud';
+        upBtn.style.cssText = 'height:38px;border-radius:9px;font-weight:700;font-size:13px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#04111f;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
+        upBtn.textContent = '☁️ อัปโหลดบัญชีเก่านี้ขึ้น Cloud ทันที';
+
+        const runUpgrade = async () => {
+          upBtn.disabled = true;
+          upBtn.textContent = '⏳ กำลังอัปโหลดขึ้น Cloud...';
+          try {
+            await upgradeLocalAccountToCloud(uInp.value, pInp.value);
+            renderAuthDialogContent();
+            setStatusMessage(`🎉 อัปโหลดบัญชี "${currentUser.username}" ขึ้น Cloud สำเร็จ! ใช้ล็อกอินได้ทุกเครื่องแล้ว`, false);
+          } catch (err) {
+            upBtn.disabled = false;
+            upBtn.textContent = '☁️ อัปโหลดบัญชีเก่านี้ขึ้น Cloud ทันที';
+            setStatusMessage(err.message || 'อัปโหลดขึ้น Cloud ไม่สำเร็จ', true);
+          }
+        };
+        upBtn.addEventListener('click', runUpgrade);
+        pInp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); runUpgrade(); }
+        });
+
+        upgradeBox.appendChild(uInp);
+        upgradeBox.appendChild(pwWrap);
+        upgradeBox.appendChild(upBtn);
+        backupBox.insertBefore(upgradeBox, backupBtns);
+      }
+
       if (backupBtns) {
         backupBtns.style.flexWrap = 'wrap';
         let pullBtn = document.getElementById('bof-btn-cloud-pull');
-        if (firebaseReady && !pullBtn) {
+        if (isSynced && !pullBtn) {
           pullBtn = document.createElement('button');
           pullBtn.type = 'button';
           pullBtn.id = 'bof-btn-cloud-pull';
@@ -729,7 +1003,7 @@
             pullBtn.textContent = '⏳ กำลังซิงค์...';
             const ok = await window.BOFAuth.syncNowFromCloud();
             pullBtn.disabled = false;
-            pullBtn.textContent = '☁️ ซิงค์ข้อมูลล่าสุด';
+            pullBtn.textContent = '☁️ ซิงค์ข้อมูลล่าสุดจาก Cloud';
             if (ok) {
               renderAuthDialogContent();
               setStatusMessage('✅ ดึงข้อมูลล่าสุดจาก Cloud เรียบร้อยแล้ว!', false);
@@ -738,7 +1012,7 @@
             }
           });
           backupBtns.prepend(pullBtn);
-        } else if (!firebaseReady && pullBtn) {
+        } else if (!isSynced && pullBtn) {
           pullBtn.remove();
         }
       }
@@ -1101,6 +1375,8 @@
 
       try {
         if (submitBtn) submitBtn.disabled = true;
+        pendingAuthNotice = '';
+        let okMsg = '✅ เข้าสู่ระบบสำเร็จ!';
         if (authMode === 'register') {
           const passConfirmInp = document.getElementById('bof-input-password-confirm');
           if (passConfirmInp && passConfirmInp.value !== passInp.value) {
@@ -1110,18 +1386,20 @@
           try {
             localStorage.setItem(LAST_USER_KEY, normalizeUsername(userInp.value));
           } catch (e) {}
-          setStatusMessage('🎉 สมัครสมาชิกและเข้าสู่ระบบสำเร็จ!', false);
+          okMsg = pendingAuthNotice || '🎉 สมัครสมาชิกและเข้าสู่ระบบสำเร็จ!';
           if (passConfirmInp) passConfirmInp.value = '';
         } else {
           await loginAccount(userInp.value, passInp.value);
           try {
             localStorage.setItem(LAST_USER_KEY, normalizeUsername(userInp.value));
           } catch (e) {}
-          setStatusMessage('✅ เข้าสู่ระบบสำเร็จ!', false);
+          okMsg = pendingAuthNotice || '✅ เข้าสู่ระบบสำเร็จ!';
         }
+        pendingAuthNotice = '';
         userInp.value = '';
         passInp.value = '';
         renderAuthDialogContent();
+        setStatusMessage(okMsg, false);
       } catch (err) {
         setStatusMessage(err.message || 'เกิดข้อผิดพลาด', true);
       } finally {
@@ -2293,18 +2571,27 @@
         });
       });
       if (fbUser && fbUser.uid) {
-        const cloudProfile = await pullLatestFromCloud(fbUser.uid, currentUser ? currentUser.username : '');
-        if (cloudProfile) {
-          const localTime = Number((currentUser && currentUser.updatedAt) || 0);
-          const cloudTime = Number(cloudProfile.updatedAt || 0);
-          if (!currentUser || cloudTime >= localTime) {
-            currentUser = cloudProfile;
-            applyProfileDeckToGame(currentUser);
-            await persistCurrentUserProfile({ skipCloud: true, preserveUpdatedAt: true });
-            document.dispatchEvent(new CustomEvent('bof:economy'));
-          } else {
-            currentUser.uid = fbUser.uid;
-            await persistCurrentUserProfile({ skipReloadShop: true });
+        // หากเปิดบัญชีเก่าในเครื่องไว้ ห้ามให้เซสชัน Cloud เดิมมาทับ
+        const localIsUnsynced = Boolean(currentUser && !isCloudSyncedUser(currentUser));
+        if (!localIsUnsynced) {
+          const cloudProfile = await pullLatestFromCloud(fbUser.uid, currentUser ? currentUser.username : '');
+          if (cloudProfile) {
+            const sameAccount = !currentUser
+              || currentUser.uid === fbUser.uid
+              || usernameKey(cloudProfile.username) === usernameKey(currentUser.username);
+            if (sameAccount) {
+              const localTime = Number((currentUser && currentUser.updatedAt) || 0);
+              const cloudTime = Number(cloudProfile.updatedAt || 0);
+              if (!currentUser || cloudTime >= localTime) {
+                currentUser = cloudProfile;
+                applyProfileDeckToGame(currentUser);
+                await persistCurrentUserProfile({ skipCloud: true, preserveUpdatedAt: true });
+                document.dispatchEvent(new CustomEvent('bof:economy'));
+              } else {
+                currentUser.uid = fbUser.uid;
+                await persistCurrentUserProfile({ skipReloadShop: true });
+              }
+            }
           }
         }
       }
@@ -2338,6 +2625,8 @@
     loginAccount,
     registerAccount,
     logoutAccount,
+    upgradeLocalAccountToCloud,
+    isCloudSynced: () => Boolean(firebaseReady && isCloudSyncedUser(currentUser)),
     syncProgress: () => {
       if (!currentUser) return;
       persistCurrentUserProfile({ skipReloadShop: true });
