@@ -334,6 +334,7 @@
     } catch (e) {}
     updateBadges();
     renderAllCatalogs();
+    if (window.BOFAuth && typeof window.BOFAuth.syncProgress === 'function') window.BOFAuth.syncProgress();
   }
 
   function grantReward(coins, shards) {

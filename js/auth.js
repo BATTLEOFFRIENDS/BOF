@@ -1,29 +1,34 @@
 /* ============================================================================
    AUTH & CLOUD PROFILE SYSTEM (BOF)
-   ล็อกอินด้วย "ชื่อผู้ใช้ (Username) + รหัสผ่าน (Password)" ไม่ต้องใช้อีเมล!
+   ล็อกอินข้ามเครื่องด้วย "ชื่อผู้ใช้ (Username) + รหัสผ่าน (Password)" ไม่ต้องใช้อีเมล!
    ----------------------------------------------------------------------------
-   วิธีเปิดใช้งาน Cloud Sync ข้ามเครื่องผ่าน Firebase (ฟรี 100%):
+   วิธีเปิดใช้งาน Cloud Sync ข้ามเครื่องผ่าน Firebase (ฟรี 100% บน Spark Plan):
    1. ไปที่ https://console.firebase.google.com/ สร้างโปรเจกต์ใหม่
-   2. ไปที่ Authentication > Sign-in method > เปิดใช้งาน "Email/Password"
-   3. ไปที่ Firestore Database > กด Create Database (เลือก Start in test mode)
-   4. ไปที่ Project Settings > สร้าง Web App (</>) แล้วนำค่า firebaseConfig มาวางใน BOF_FIREBASE_CONFIG ด้านล่าง
-   * หมายเหตุ: หากยังไม่ได้ใส่ค่า BOF_FIREBASE_CONFIG ระบบจะทำงานในโหมดบัญชีประจำเครื่อง + รหัสย้ายเครื่องให้อัตโนมัติทันที!
+   2. Authentication > Sign-in method > เปิดใช้งาน "Email/Password"
+      + Settings > Authorized domains > เพิ่มโดเมนเว็บ (เช่น battleoffriends.github.io)
+   3. Firestore Database > Create Database (เลือก asia-southeast1) แล้วตั้ง Security Rules
+      ให้เจ้าของบัญชีเข้าถึงได้เฉพาะเอกสารของตัวเอง:
+        match /bof_users/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+   4. Project Settings > สร้าง Web App (</>) แล้วนำค่า firebaseConfig มาวางใน BOF_FIREBASE_CONFIG ด้านล่าง
+   * หากยังไม่ได้ใส่ค่า BOF_FIREBASE_CONFIG ระบบจะทำงานโหมดบัญชีประจำเครื่อง + รหัสย้ายเครื่องอัตโนมัติ
    ============================================================================ */
 (function () {
-  const BOF_FIREBASE_CONFIG = {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
-  };
+  const BOF_FIREBASE_CONFIG = Object.assign({
+    apiKey: 'AIzaSyCHqMGBgylo-tXxgklKHzyIKEsgrVHRMvY',
+    authDomain: 'bof-tcg.firebaseapp.com',
+    projectId: 'bof-tcg',
+    storageBucket: 'bof-tcg.firebasestorage.app',
+    messagingSenderId: '1079764668843',
+    appId: '1:1079764668843:web:c7472f18fea36fea9582ee'
+  }, (typeof window !== 'undefined' && window.BOF_FIREBASE_CONFIG) || {});
 
   const STORAGE_ACCOUNTS_KEY = 'bof_accounts_db_v1';
   const STORAGE_SESSION_KEY = 'bof_active_user_v1';
   const DECK_STORAGE_KEY = 'my_card_game_deck';
   const GUEST_NICK_KEY = 'bof_guest_nickname';
   const LAST_USER_KEY = 'bof_last_username';
+  const BOSS_TOWER_PREFIX = 'bof_boss_tower_v1_';
+  const PUZZLES_PREFIX = 'bof_puzzles_v1_';
 
   const AVATAR_LEADERS = [
     { id: 'L01', label: 'เด็คจิต (เดจิต)', image: 'images/thumbs/เด็คจิต/1.webp' },
@@ -31,9 +36,10 @@
     { id: 'L03', label: 'เด็ควันสิ้นโลก', image: 'images/thumbs/วันสิ้นโลก/1.webp' },
     { id: 'L04', label: 'เด็คศูนย์วิจัยไดโน', image: 'images/thumbs/ไดโน/1.webp' },
     { id: 'L05', label: 'เด็คปีศาจ', image: 'images/thumbs/เด็คปีศาจ/1.webp' },
-    { id: 'L06', label: 'เด็คโอ็ต', image: 'images/thumbs/เด็คโอ๊ต/1.webp' },
+    { id: 'L06', label: 'เด็คโอ๊ต', image: 'images/thumbs/เด็คโอ๊ต/1.webp' },
     { id: 'L07', label: 'เด็คมาโดกะ', image: 'images/thumbs/มาโดกะ/1.webp' },
-    { id: 'L08', label: 'เด็ครางดาว', image: 'images/รางดาว/1.png' }
+    { id: 'L08', label: 'เด็ครางดาว', image: 'images/รางดาว/1.png' },
+    { id: 'L09', label: 'เด็คคิลเลอร์ (ENTITY)', image: 'images/thumbs/Killer/1.webp' }
   ];
 
   let currentUser = null;
@@ -60,13 +66,131 @@
     return normalizeUsername(raw).toLowerCase();
   }
 
-  // แปลงชื่อผู้ใช้ (ทั้งภาษาไทย/อังกฤษ) ให้เป็นอีเมลจำลองสำหรับ Firebase Auth เบื้องหลัง
+  // แปลงชื่อผู้ใช้ (ทั้งภาษาไทย/อังกฤษ) ให้เป็นอีเมลจำลองที่ Firebase Auth รองรับได้ 100% เบื้องหลัง
   function usernameToSyntheticEmail(username) {
     const key = usernameKey(username);
     const bytes = new TextEncoder().encode(key);
     let hex = '';
     for (const b of bytes) hex += b.toString(16).padStart(2, '0');
-    return `u_${hex}@bof-tcg.local`;
+    return `u_${hex}@bof-tcg.app`;
+  }
+
+  function mapFirebaseAuthError(err, fallbackMsg) {
+    const code = err && err.code ? String(err.code) : '';
+    if (code === 'auth/email-already-in-use') return 'ชื่อผู้ใช้นี้มีคนใช้แล้ว กรุณาตั้งชื่ออื่นหรือกดเข้าสู่ระบบ';
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      return 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+    }
+    if (code === 'auth/weak-password') return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
+    if (code === 'auth/too-many-requests') return 'ลองเข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
+    if (code === 'auth/network-request-failed') return 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาตรวจสอบสัญญาณแล้วลองใหม่';
+    return (err && err.message) || fallbackMsg || 'เกิดข้อผิดพลาดในการเชื่อมต่อบัญชี';
+  }
+
+  function readUserExtraProgress(uKey) {
+    const out = { bossTowerProgress: null, puzzleProgress: null };
+    if (!uKey) return out;
+    try {
+      const bt = localStorage.getItem(BOSS_TOWER_PREFIX + uKey);
+      if (bt) out.bossTowerProgress = JSON.parse(bt);
+    } catch (e) {}
+    try {
+      const pz = localStorage.getItem(PUZZLES_PREFIX + uKey);
+      if (pz) out.puzzleProgress = JSON.parse(pz);
+    } catch (e) {}
+    return out;
+  }
+
+  function writeUserExtraProgress(uKey, btProg, pzProg) {
+    if (!uKey) return;
+    try {
+      if (btProg && typeof btProg === 'object') {
+        localStorage.setItem(BOSS_TOWER_PREFIX + uKey, JSON.stringify(btProg));
+      }
+    } catch (e) {}
+    try {
+      if (pzProg && typeof pzProg === 'object') {
+        localStorage.setItem(PUZZLES_PREFIX + uKey, JSON.stringify(pzProg));
+      }
+    } catch (e) {}
+  }
+
+  function buildCloudProfilePayload(profile) {
+    const key = usernameKey(profile.username);
+    const extras = readUserExtraProgress(key);
+    const deckSlots = (window.BOFDeckSlots && typeof window.BOFDeckSlots.exportState === 'function')
+      ? window.BOFDeckSlots.exportState()
+      : (profile.deckSlots || null);
+    // กันรูป base64 ขนาดใหญ่เกินไป (Firestore จำกัด 1MB ต่อเอกสาร)
+    const safeCustomAvatar = (typeof profile.customAvatar === 'string' && profile.customAvatar.length <= 260000)
+      ? profile.customAvatar
+      : null;
+    return {
+      username: profile.username,
+      avatarId: profile.avatarId || 'L01',
+      starterDeckId: profile.starterDeckId || profile.avatarId || 'L01',
+      customAvatar: safeCustomAvatar,
+      wins: Number(profile.wins || 0),
+      losses: Number(profile.losses || 0),
+      matches: Number(profile.matches || 0),
+      coins: typeof profile.coins === 'number' ? profile.coins : 2000,
+      shards: typeof profile.shards === 'number' ? profile.shards : 150,
+      pity: profile.pity || {},
+      ownedCards: profile.ownedCards || null,
+      ownedDecks: profile.ownedDecks || null,
+      packsOpened: Number(profile.packsOpened || 0),
+      lastDailyClaimDate: profile.lastDailyClaimDate || '',
+      dailyProgress: profile.dailyProgress || null,
+      claimedQuests: profile.claimedQuests || {},
+      weeklyProgress: profile.weeklyProgress || null,
+      claimedWeekly: profile.claimedWeekly || {},
+      ownedCosmetics: profile.ownedCosmetics || null,
+      equippedCosmetics: profile.equippedCosmetics || null,
+      savedDeck: profile.savedDeck || null,
+      deckSlots: deckSlots || null,
+      bossTowerProgress: extras.bossTowerProgress || profile.bossTowerProgress || null,
+      puzzleProgress: extras.puzzleProgress || profile.puzzleProgress || null,
+      createdAt: profile.createdAt || Date.now(),
+      updatedAt: profile.updatedAt || Date.now()
+    };
+  }
+
+  function hydrateProfileFromCloud(uid, fallbackUsername, data) {
+    const d = data && typeof data === 'object' ? data : {};
+    const username = d.username || fallbackUsername;
+    const fallbackLeader = d.avatarId || 'L01';
+    const fallbackStarter = buildStarterDeckAndCollection(fallbackLeader);
+    const profile = {
+      uid,
+      username,
+      avatarId: fallbackLeader,
+      starterDeckId: d.starterDeckId || fallbackLeader,
+      customAvatar: d.customAvatar || null,
+      coins: typeof d.coins === 'number' ? d.coins : 2000,
+      shards: typeof d.shards === 'number' ? d.shards : 150,
+      pity: d.pity || {},
+      ownedCards: d.ownedCards || fallbackStarter.starterOwned,
+      ownedDecks: d.ownedDecks || null,
+      packsOpened: Number(d.packsOpened || 0),
+      wins: Number(d.wins || 0),
+      losses: Number(d.losses || 0),
+      matches: Number(d.matches || 0),
+      lastDailyClaimDate: d.lastDailyClaimDate || '',
+      dailyProgress: d.dailyProgress || null,
+      claimedQuests: d.claimedQuests || {},
+      weeklyProgress: d.weeklyProgress || null,
+      claimedWeekly: d.claimedWeekly || {},
+      ownedCosmetics: d.ownedCosmetics || null,
+      equippedCosmetics: d.equippedCosmetics || null,
+      savedDeck: d.savedDeck || fallbackStarter.starterDeck,
+      deckSlots: d.deckSlots || null,
+      bossTowerProgress: d.bossTowerProgress || null,
+      puzzleProgress: d.puzzleProgress || null,
+      createdAt: d.createdAt || Date.now(),
+      updatedAt: d.updatedAt || Date.now()
+    };
+    writeUserExtraProgress(usernameKey(username), profile.bossTowerProgress, profile.puzzleProgress);
+    return profile;
   }
 
   async function hashPassword(password) {
@@ -106,8 +230,9 @@
 
   function generateAccountSyncKey(profile) {
     if (!profile) return '';
+    const extras = readUserExtraProgress(usernameKey(profile.username));
     const payload = {
-      v: 1,
+      v: 2,
       username: profile.username,
       passwordHash: profile.passwordHash,
       avatarId: profile.avatarId || 'L01',
@@ -116,6 +241,7 @@
       coins: typeof profile.coins === 'number' ? profile.coins : 2000,
       shards: typeof profile.shards === 'number' ? profile.shards : 150,
       ownedCards: profile.ownedCards || {},
+      ownedDecks: profile.ownedDecks || null,
       packsOpened: Number(profile.packsOpened || 0),
       wins: Number(profile.wins || 0),
       losses: Number(profile.losses || 0),
@@ -130,6 +256,8 @@
       claimedWeekly: profile.claimedWeekly || {},
       ownedCosmetics: profile.ownedCosmetics || null,
       equippedCosmetics: profile.equippedCosmetics || null,
+      bossTowerProgress: extras.bossTowerProgress || profile.bossTowerProgress || null,
+      puzzleProgress: extras.puzzleProgress || profile.puzzleProgress || null,
       exportedAt: Date.now()
     };
     return btoa(encodeURIComponent(JSON.stringify(payload)));
@@ -149,6 +277,7 @@
   async function importAccountSyncKey(rawKey) {
     const profile = parseAccountSyncKey(rawKey);
     const key = usernameKey(profile.username);
+    writeUserExtraProgress(key, profile.bossTowerProgress, profile.puzzleProgress);
     const db = loadLocalAccounts();
     db[key] = { ...profile, updatedAt: Date.now() };
     saveLocalAccounts(db);
@@ -235,45 +364,46 @@
   }
 
   /* ---------------- บันทึกและซิงค์โปรไฟล์ ---------------- */
-  async function persistCurrentUserProfile() {
+  async function persistCurrentUserProfile(opts = {}) {
     if (!currentUser) return;
+    const now = opts.preserveUpdatedAt && currentUser.updatedAt ? currentUser.updatedAt : Date.now();
+    currentUser.updatedAt = now;
     const key = usernameKey(currentUser.username);
+    const extras = readUserExtraProgress(key);
+    currentUser.bossTowerProgress = extras.bossTowerProgress || currentUser.bossTowerProgress || null;
+    currentUser.puzzleProgress = extras.puzzleProgress || currentUser.puzzleProgress || null;
+
     const db = loadLocalAccounts();
-    if (db[key]) {
-      db[key] = { ...db[key], ...currentUser, updatedAt: Date.now() };
-      saveLocalAccounts(db);
-    } else {
-      db[key] = { ...currentUser, updatedAt: Date.now() };
-      saveLocalAccounts(db);
-    }
+    db[key] = { ...(db[key] || {}), ...currentUser, updatedAt: now };
+    saveLocalAccounts(db);
     try {
       localStorage.setItem(STORAGE_SESSION_KEY, key);
     } catch (e) {}
 
-    if (firebaseReady && fbDb && currentUser.uid) {
+    if (!opts.skipCloud && firebaseReady && fbDb && currentUser.uid && !String(currentUser.uid).startsWith('local_')) {
       try {
-        await fbDb.collection('bof_users').doc(currentUser.uid).set({
-          username: currentUser.username,
-          avatarId: currentUser.avatarId || 'L01',
-          wins: currentUser.wins || 0,
-          losses: currentUser.losses || 0,
-          matches: currentUser.matches || 0,
-          coins: typeof currentUser.coins === 'number' ? currentUser.coins : 2000,
-          shards: typeof currentUser.shards === 'number' ? currentUser.shards : 300,
-          pityCount: typeof currentUser.pityCount === 'number' ? currentUser.pityCount : 0,
-          ownedCards: currentUser.ownedCards || null,
-          packsOpened: currentUser.packsOpened || 0,
-          savedDeck: currentUser.savedDeck || null,
-          updatedAt: Date.now()
-        }, { merge: true });
+        const cloudPayload = buildCloudProfilePayload(currentUser);
+        await fbDb.collection('bof_users').doc(currentUser.uid).set(cloudPayload, { merge: true });
       } catch (e) {
         console.warn('[BOF Auth] ซิงค์ขึ้น Cloud ไม่สำเร็จ:', e);
       }
     }
     renderAuthBar();
     updateInGamePlayerIdentity();
-    if (window.BOFShop && typeof window.BOFShop.reloadFromProfile === 'function') {
+    if (!opts.skipReloadShop && window.BOFShop && typeof window.BOFShop.reloadFromProfile === 'function') {
       window.BOFShop.reloadFromProfile();
+    }
+  }
+
+  async function pullLatestFromCloud(uid, fallbackUsername = '') {
+    if (!firebaseReady || !fbDb || !uid) return null;
+    try {
+      const doc = await fbDb.collection('bof_users').doc(uid).get();
+      if (!doc.exists) return null;
+      return hydrateProfileFromCloud(uid, fallbackUsername, doc.data());
+    } catch (e) {
+      console.warn('[BOF Auth] ดึงข้อมูลจาก Cloud ไม่สำเร็จ:', e);
+      return null;
     }
   }
 
@@ -318,6 +448,7 @@
           avatarId: chosenLeaderId,
           starterDeckId: chosenLeaderId,
           coins: 2000,
+          shards: 150,
           ownedCards: starterOwned,
           packsOpened: 0,
           wins: 0,
@@ -327,16 +458,13 @@
           createdAt: Date.now(),
           updatedAt: Date.now()
         };
-        await fbDb.collection('bof_users').doc(uid).set(profile);
+        await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(profile));
         currentUser = profile;
         applyProfileDeckToGame(profile);
-        await persistCurrentUserProfile();
+        await persistCurrentUserProfile({ skipCloud: true });
         return profile;
       } catch (err) {
-        if (err && err.code === 'auth/email-already-in-use') {
-          throw new Error('ชื่อผู้ใช้นี้มีคนใช้แล้ว กรุณาตั้งชื่ออื่นหรือกดเข้าสู่ระบบ');
-        }
-        throw new Error(err.message || 'สมัครสมาชิกไม่สำเร็จ');
+        throw new Error(mapFirebaseAuthError(err, 'สมัครสมาชิกไม่สำเร็จ'));
       }
     }
 
@@ -384,28 +512,34 @@
       try {
         const cred = await fbAuth.signInWithEmailAndPassword(email, password);
         const uid = cred.user.uid;
-        const doc = await fbDb.collection('bof_users').doc(uid).get();
-        const data = doc.exists ? doc.data() : {};
-        const fallbackLeader = data.avatarId || 'L01';
-        const fallbackStarter = buildStarterDeckAndCollection(fallbackLeader);
-        currentUser = {
-          uid,
-          username: data.username || username,
-          avatarId: fallbackLeader,
-          starterDeckId: data.starterDeckId || fallbackLeader,
-          coins: typeof data.coins === 'number' ? data.coins : 2000,
-          ownedCards: data.ownedCards || fallbackStarter.starterOwned,
-          packsOpened: Number(data.packsOpened || 0),
-          wins: Number(data.wins || 0),
-          losses: Number(data.losses || 0),
-          matches: Number(data.matches || 0),
-          savedDeck: data.savedDeck || fallbackStarter.starterDeck
-        };
+        const cloudProfile = await pullLatestFromCloud(uid, username);
+        currentUser = cloudProfile || hydrateProfileFromCloud(uid, username, {});
         applyProfileDeckToGame(currentUser);
-        await persistCurrentUserProfile();
+        await persistCurrentUserProfile({ skipCloud: Boolean(cloudProfile), preserveUpdatedAt: true });
+        document.dispatchEvent(new CustomEvent('bof:economy'));
         return currentUser;
       } catch (err) {
-        throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+        // กรณีเคยสมัครแบบออฟไลน์ในเครื่องนี้มาก่อนเปิด Cloud -> อัปเกรดบัญชีขึ้น Cloud ให้อัตโนมัติโดยไม่เสียข้อมูล!
+        const db = loadLocalAccounts();
+        const localRec = db[key];
+        const passHash = await hashPassword(password);
+        const canMigrateLocal = localRec && String(localRec.uid || '').startsWith('local_') && (!localRec.passwordHash || localRec.passwordHash === passHash);
+        if (canMigrateLocal && err && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
+          try {
+            const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+            const uid = cred.user.uid;
+            currentUser = { ...localRec, uid, username: localRec.username || username, updatedAt: Date.now() };
+            delete currentUser.passwordHash;
+            await fbDb.collection('bof_users').doc(uid).set(buildCloudProfilePayload(currentUser));
+            applyProfileDeckToGame(currentUser);
+            await persistCurrentUserProfile({ skipCloud: true });
+            document.dispatchEvent(new CustomEvent('bof:economy'));
+            return currentUser;
+          } catch (migErr) {
+            throw new Error(mapFirebaseAuthError(migErr, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
+          }
+        }
+        throw new Error(mapFirebaseAuthError(err, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'));
       }
     }
 
@@ -567,6 +701,47 @@
       if (sWins) sWins.textContent = String(wins);
       if (sLosses) sLosses.textContent = String(losses);
       if (sWinrate) sWinrate.textContent = `${rate}%`;
+
+      const backupTitle = profileView && profileView.querySelector('.bof-backup-title');
+      const backupDesc = profileView && profileView.querySelector('.bof-backup-desc');
+      const backupBtns = profileView && profileView.querySelector('.bof-backup-btns');
+      if (backupTitle && backupDesc) {
+        if (firebaseReady) {
+          backupTitle.textContent = '☁️ ซิงค์ Cloud ข้ามเครื่องเปิดใช้งานแล้ว';
+          backupDesc.textContent = 'ใช้ Username + Password เดิมเข้าเล่นได้ทุกเครื่องอัตโนมัติ (หรือสำรองไฟล์ .bof เก็บไว้ได้)';
+        } else {
+          backupTitle.textContent = '📦 สำรองข้อมูล & ย้ายไปเล่นเครื่องอื่น';
+          backupDesc.textContent = 'คัดลอกรหัสนี้ไปกรอกในเครื่องอื่น หรือดาวน์โหลดเก็บไว้ เพื่อเล่นบัญชีเดิมได้ทุกที่';
+        }
+      }
+      if (backupBtns) {
+        backupBtns.style.flexWrap = 'wrap';
+        let pullBtn = document.getElementById('bof-btn-cloud-pull');
+        if (firebaseReady && !pullBtn) {
+          pullBtn = document.createElement('button');
+          pullBtn.type = 'button';
+          pullBtn.id = 'bof-btn-cloud-pull';
+          pullBtn.className = 'bof-backup-btn bof-backup-btn-sub';
+          pullBtn.style.cssText = 'flex:1 1 100%;height:38px;border-radius:9px;font-weight:700;font-size:13px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.55);color:#bae6fd;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
+          pullBtn.textContent = '☁️ ซิงค์ข้อมูลล่าสุดจาก Cloud';
+          pullBtn.addEventListener('click', async () => {
+            pullBtn.disabled = true;
+            pullBtn.textContent = '⏳ กำลังซิงค์...';
+            const ok = await window.BOFAuth.syncNowFromCloud();
+            pullBtn.disabled = false;
+            pullBtn.textContent = '☁️ ซิงค์ข้อมูลล่าสุด';
+            if (ok) {
+              renderAuthDialogContent();
+              setStatusMessage('✅ ดึงข้อมูลล่าสุดจาก Cloud เรียบร้อยแล้ว!', false);
+            } else {
+              setStatusMessage('⚠️ ไม่สามารถดึงข้อมูลจาก Cloud ได้ในขณะนี้', true);
+            }
+          });
+          backupBtns.prepend(pullBtn);
+        } else if (!firebaseReady && pullBtn) {
+          pullBtn.remove();
+        }
+      }
 
       renderAvatarPicker('bof-profile-avatar-picker', currentUser.avatarId, async newAvatarId => {
         currentUser.avatarId = newAvatarId;
@@ -2103,6 +2278,38 @@
         }
       }
     } catch (e) {}
+
+    // ถ้าเปิด Firebase Cloud Sync แล้ว ให้ดึงข้อมูลล่าสุดจาก Cloud อัตโนมัติ (แก้ปัญหาเล่นบนมือถือแล้วเปิดคอมข้อมูลไม่ตรง)
+    if (firebaseReady && fbAuth && fbDb) {
+      const fbUser = await new Promise(resolve => {
+        let settled = false;
+        const timer = setTimeout(() => { if (!settled) { settled = true; resolve(fbAuth.currentUser || null); } }, 3000);
+        const unsub = fbAuth.onAuthStateChanged(u => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (typeof unsub === 'function') unsub();
+          resolve(u || null);
+        });
+      });
+      if (fbUser && fbUser.uid) {
+        const cloudProfile = await pullLatestFromCloud(fbUser.uid, currentUser ? currentUser.username : '');
+        if (cloudProfile) {
+          const localTime = Number((currentUser && currentUser.updatedAt) || 0);
+          const cloudTime = Number(cloudProfile.updatedAt || 0);
+          if (!currentUser || cloudTime >= localTime) {
+            currentUser = cloudProfile;
+            applyProfileDeckToGame(currentUser);
+            await persistCurrentUserProfile({ skipCloud: true, preserveUpdatedAt: true });
+            document.dispatchEvent(new CustomEvent('bof:economy'));
+          } else {
+            currentUser.uid = fbUser.uid;
+            await persistCurrentUserProfile({ skipReloadShop: true });
+          }
+        }
+      }
+    }
+
     renderAuthBar();
     updateInGamePlayerIdentity();
   }
@@ -2131,6 +2338,21 @@
     loginAccount,
     registerAccount,
     logoutAccount,
+    syncProgress: () => {
+      if (!currentUser) return;
+      persistCurrentUserProfile({ skipReloadShop: true });
+    },
+    isCloudEnabled: () => firebaseReady,
+    syncNowFromCloud: async () => {
+      if (!firebaseReady || !currentUser || !currentUser.uid || String(currentUser.uid).startsWith('local_')) return false;
+      const cloudProfile = await pullLatestFromCloud(currentUser.uid, currentUser.username);
+      if (!cloudProfile) return false;
+      currentUser = cloudProfile;
+      applyProfileDeckToGame(currentUser);
+      await persistCurrentUserProfile({ skipCloud: true, preserveUpdatedAt: true });
+      document.dispatchEvent(new CustomEvent('bof:economy'));
+      return true;
+    },
     syncEconomy: eco => {
       if (!currentUser || !eco) return;
       currentUser.coins = eco.coins;

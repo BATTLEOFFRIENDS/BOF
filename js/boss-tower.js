@@ -170,6 +170,7 @@
       localStorage.setItem(STORAGE_PREFIX + currentUserKey(), JSON.stringify(prog));
     } catch (e) {}
     updateNavBadge();
+    if (window.BOFAuth && typeof window.BOFAuth.syncProgress === 'function') window.BOFAuth.syncProgress();
   }
 
   function maxUnlockedFloor(prog) {
