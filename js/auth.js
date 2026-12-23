@@ -716,6 +716,12 @@
       const origHandlePvp = window.handleIncomingPvpData;
       window.handleIncomingPvpData = function (data) {
         if (data && data.type === 'PLAYER_PROFILE' && data.username) {
+          if (typeof pvpState !== 'undefined' && pvpState.role) {
+            const oppRole = pvpState.role === 'host' ? 'guest' : 'host';
+            pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+            pvpState.profiles[oppRole] = { username: data.username, avatar: data.avatar || AVATAR_LEADERS[0].image };
+            if (typeof renderPvpSeriesHud === 'function') renderPvpSeriesHud();
+          }
           const aiHeader = document.querySelector('.ai-mat-half .side-header-bar span b, .ai-side-zone .side-header-bar span b');
           if (aiHeader) aiHeader.textContent = data.username;
           const aiRole = document.querySelector('#ai-leader-box .leader-role-tag');
@@ -971,6 +977,7 @@
   let hostKeepAliveTimer = null;
   let hostCreateTimeoutTimer = null;
   let guestTimeoutTimer = null;
+  let roomLaunchTimer = null;
 
   function updateMultiplayerPlayerBanner() {
     const nameEl = document.getElementById('mp-current-name');
@@ -992,22 +999,580 @@
     statusEl.style.display = 'block';
   }
 
-  function cancelHostRoom() {
+  function setWaitingRoomStatus(text, type = 'info') {
+    const statusEl = document.getElementById('mp-wr-status');
+    if (!statusEl) return;
+    statusEl.textContent = text || '';
+    statusEl.className = 'mp-status-msg is-' + type;
+    statusEl.style.display = text ? 'block' : 'none';
+  }
+
+  function getLocalRoomProfile() {
+    return {
+      username: getEffectivePlayerName(),
+      avatar: getEffectivePlayerAvatar()
+    };
+  }
+
+  function sendRoomPacket(packet) {
+    if (typeof pvpState !== 'undefined' && pvpState.conn && pvpState.conn.open) {
+      try { pvpState.conn.send(packet); return true; } catch (e) {}
+    }
+    return false;
+  }
+
+  function resetGuestJoinButtons() {
+    const joinBtn = document.getElementById('btn-join-room');
+    const joinInp = document.getElementById('input-join-code');
+    const quickJoinBtn = document.getElementById('btn-quick-join-invite');
+    if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'เข้าร่วมห้อง ▶'; }
+    if (quickJoinBtn) { quickJoinBtn.disabled = false; quickJoinBtn.textContent = '⚔️ เข้าร่วมทันที'; }
+    if (joinInp) joinInp.disabled = false;
+  }
+
+  function showWaitingRoomView(show) {
+    const setupView = document.getElementById('mp-setup-view');
+    const waitingView = document.getElementById('mp-waiting-room');
+    const inviteBanner = document.getElementById('mp-invite-banner');
+    const closeBackBtn = document.getElementById('btn-close-pvp-modal');
+    if (setupView) setupView.style.display = show ? 'none' : '';
+    if (waitingView) waitingView.style.display = show ? 'flex' : 'none';
+    if (show && inviteBanner) inviteBanner.style.display = 'none';
+    if (closeBackBtn) closeBackBtn.style.display = show ? 'none' : '';
+  }
+
+  function updateWaitingRoomDeckPreview() {
+    const thumbEl = document.getElementById('mp-wr-deck-thumb');
+    const metaEl = document.getElementById('mp-wr-deck-meta');
+    const selKey = (window.LobbyView && typeof window.LobbyView.selectedDeck === 'function')
+      ? window.LobbyView.selectedDeck()
+      : 'L01';
+    let leaderId = selKey;
+    let count = 20;
+    let label = '';
+    if (selKey === 'mine') {
+      try {
+        const saved = typeof loadSavedDeck === 'function' ? loadSavedDeck() : null;
+        if (saved && saved.leaderId) {
+          leaderId = saved.leaderId;
+          count = Array.isArray(saved.mainDeck) ? saved.mainDeck.length : 20;
+          label = saved.name ? `เด็คจัดเอง · ${saved.name}` : 'เด็คจัดเอง';
+        }
+      } catch (e) { leaderId = 'L01'; }
+    }
+    const leader = (typeof CARD_DATABASE !== 'undefined')
+      ? CARD_DATABASE.find(c => c.id === leaderId)
+      : null;
+    if (thumbEl && leader) {
+      const thumb = (window.LobbyData && typeof window.LobbyData.thumbOf === 'function')
+        ? window.LobbyData.thumbOf(leader)
+        : leader.image;
+      thumbEl.onerror = () => { thumbEl.onerror = null; thumbEl.src = leader.image; };
+      thumbEl.src = thumb;
+    }
+    if (metaEl) {
+      const leaderName = leader ? leader.name : leaderId;
+      metaEl.textContent = label
+        ? `${leaderName} · ${count} ใบ (${label})`
+        : `ลีดเดอร์: ${leaderName} · ${count} ใบ`;
+    }
+  }
+
+  function populateWaitingRoomDeckSelect() {
+    const select = document.getElementById('mp-wr-deck-select');
+    if (!select) return;
+    select.innerHTML = '';
+
+    const decks = (window.LobbyData && Array.isArray(window.LobbyData.DECKS))
+      ? window.LobbyData.DECKS
+      : [{ leaderId: 'L01', name: 'เด็คจิต' }];
+
+    const stdGroup = document.createElement('optgroup');
+    stdGroup.label = `เด็คมาตรฐาน (${decks.length} เด็ค)`;
+    decks.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.leaderId;
+      opt.textContent = d.name;
+      stdGroup.appendChild(opt);
+    });
+    select.appendChild(stdGroup);
+
+    const customGroup = document.createElement('optgroup');
+    customGroup.label = 'เด็คจัดเองของฉัน';
+    let hasCustom = false;
+    if (window.BOFDeckSlots && typeof window.BOFDeckSlots.getState === 'function') {
+      const st = window.BOFDeckSlots.getState();
+      (st.slots || []).forEach((slot, idx) => {
+        if (slot && Array.isArray(slot.mainDeck) && slot.mainDeck.length === 20) {
+          const opt = document.createElement('option');
+          opt.value = `slot:${idx}`;
+          opt.textContent = `⭐ สล็อต #${idx + 1}: ${slot.name || 'เด็คจัดเอง'}`;
+          customGroup.appendChild(opt);
+          hasCustom = true;
+        }
+      });
+    } else if (typeof loadSavedDeck === 'function') {
+      try {
+        const saved = loadSavedDeck();
+        if (saved && Array.isArray(saved.mainDeck) && saved.mainDeck.length === 20) {
+          const opt = document.createElement('option');
+          opt.value = 'mine';
+          opt.textContent = `⭐ ${saved.name || 'เด็คของฉัน'}`;
+          customGroup.appendChild(opt);
+          hasCustom = true;
+        }
+      } catch (e) {}
+    }
+    if (hasCustom) select.appendChild(customGroup);
+
+    const curKey = (window.LobbyView && typeof window.LobbyView.selectedDeck === 'function')
+      ? window.LobbyView.selectedDeck()
+      : 'L01';
+    if (curKey === 'mine' && window.BOFDeckSlots && typeof window.BOFDeckSlots.getActiveSlotIndex === 'function') {
+      const slotVal = `slot:${window.BOFDeckSlots.getActiveSlotIndex()}`;
+      if ([...select.options].some(o => o.value === slotVal)) {
+        select.value = slotVal;
+      } else {
+        select.value = 'L01';
+      }
+    } else if ([...select.options].some(o => o.value === curKey)) {
+      select.value = curKey;
+    }
+    updateWaitingRoomDeckPreview();
+  }
+
+  function applyWaitingRoomDeckChoice(val) {
+    if (!val) return;
+    if (val.startsWith('slot:')) {
+      const idx = Number(val.slice(5));
+      if (window.BOFDeckSlots && typeof window.BOFDeckSlots.selectSlot === 'function') {
+        window.BOFDeckSlots.selectSlot(idx);
+      }
+      if (window.LobbyView) {
+        if (typeof window.LobbyView.refreshMine === 'function') window.LobbyView.refreshMine();
+        if (typeof window.LobbyView.selectDeck === 'function') window.LobbyView.selectDeck('mine', true);
+        if (typeof window.LobbyView.applySelectedDeck === 'function') window.LobbyView.applySelectedDeck();
+      }
+    } else if (window.LobbyView) {
+      if (typeof window.LobbyView.selectDeck === 'function') window.LobbyView.selectDeck(val, true);
+      if (typeof window.LobbyView.applySelectedDeck === 'function') window.LobbyView.applySelectedDeck();
+    }
+    updateWaitingRoomDeckPreview();
+
+    // หากผู้เล่นกดพร้อมไว้แล้วและเปลี่ยนเด็ค -> ยกเลิกพร้อมชั่วคราวเพื่อไม่ให้เริ่มเกมโดยไม่ตั้งใจ
+    if (typeof pvpState !== 'undefined' && pvpState.inWaitingRoom && pvpState.role) {
+      if (pvpState.roomReady && pvpState.roomReady[pvpState.role]) {
+        setLocalReady(false, '🃏 สลับเด็คแล้ว! กด "พร้อมดวล!" เพื่อยืนยันอีกครั้ง');
+      }
+    }
+  }
+
+  function renderWaitingRoom() {
+    if (typeof pvpState === 'undefined') return;
+    const role = pvpState.role || 'host';
+    const isHost = role === 'host';
+    const fmt = pvpState.format || 'BO1';
+    const series = pvpState.series || { hostWins: 0, guestWins: 0, gameNum: 1 };
+    const ready = pvpState.roomReady || { host: false, guest: false };
+    const profiles = pvpState.profiles || {};
+    const fallbackAvatar = AVATAR_LEADERS[0].image;
+
+    const hostProf = profiles.host || (isHost ? getLocalRoomProfile() : { username: 'เจ้าห้อง', avatar: fallbackAvatar });
+    const guestProf = profiles.guest || (!isHost ? getLocalRoomProfile() : { username: 'ผู้ท้าชิง', avatar: fallbackAvatar });
+
+    const codeEl = document.getElementById('mp-wr-code');
+    if (codeEl) codeEl.textContent = pvpState.roomCode || '----';
+
+    const hostNameEl = document.getElementById('mp-wr-host-name');
+    const hostAvatarEl = document.getElementById('mp-wr-host-avatar');
+    const hostReadyEl = document.getElementById('mp-wr-host-ready');
+    const hostCard = document.getElementById('mp-wr-host-card');
+    if (hostNameEl) hostNameEl.textContent = hostProf.username + (isHost ? ' (คุณ)' : '');
+    if (hostAvatarEl) hostAvatarEl.src = hostProf.avatar || fallbackAvatar;
+    if (hostReadyEl) {
+      hostReadyEl.textContent = ready.host ? '✅ พร้อมดวล!' : '⏳ รอเตรียมตัว';
+      hostReadyEl.classList.toggle('is-ready', !!ready.host);
+    }
+    if (hostCard) hostCard.classList.toggle('is-ready', !!ready.host);
+
+    const guestNameEl = document.getElementById('mp-wr-guest-name');
+    const guestAvatarEl = document.getElementById('mp-wr-guest-avatar');
+    const guestReadyEl = document.getElementById('mp-wr-guest-ready');
+    const guestCard = document.getElementById('mp-wr-guest-card');
+    if (guestNameEl) guestNameEl.textContent = guestProf.username + (!isHost ? ' (คุณ)' : '');
+    if (guestAvatarEl) guestAvatarEl.src = guestProf.avatar || fallbackAvatar;
+    if (guestReadyEl) {
+      guestReadyEl.textContent = ready.guest ? '✅ พร้อมดวล!' : '⏳ รอเตรียมตัว';
+      guestReadyEl.classList.toggle('is-ready', !!ready.guest);
+    }
+    if (guestCard) guestCard.classList.toggle('is-ready', !!ready.guest);
+
+    // Format buttons (BO1 / BO3)
+    document.querySelectorAll('#mp-format-group .mp-fmt-btn').forEach(btn => {
+      const active = btn.dataset.format === fmt;
+      btn.classList.toggle('is-active', active);
+      btn.disabled = !isHost || (fmt === 'BO3' && (series.hostWins > 0 || series.guestWins > 0));
+      btn.title = !isHost ? 'เฉพาะเจ้าห้องเปลี่ยนรูปแบบได้' : '';
+    });
+
+    // Series score vs VS badge
+    const vsBadge = document.getElementById('mp-wr-vs-badge');
+    const scoreBox = document.getElementById('mp-wr-score-box');
+    const scoreVal = document.getElementById('mp-wr-score-val');
+    const scoreSub = document.getElementById('mp-wr-score-sub');
+    const firstNote = document.getElementById('mp-wr-first-note');
+
+    if (fmt === 'BO3') {
+      if (vsBadge) vsBadge.style.display = 'none';
+      if (scoreBox) scoreBox.style.display = 'flex';
+      if (scoreVal) scoreVal.textContent = `${series.hostWins || 0} - ${series.guestWins || 0}`;
+      if (scoreSub) scoreSub.textContent = `BO3 · เกมที่ ${series.gameNum || 1}/3`;
+    } else {
+      if (vsBadge) vsBadge.style.display = '';
+      if (scoreBox) scoreBox.style.display = 'none';
+    }
+
+    if (firstNote) {
+      const firstRole = pvpState.firstTurnRole || 'host';
+      firstNote.textContent = firstRole === role ? '🎲 คุณได้เริ่มก่อน' : '🎲 เพื่อนได้เริ่มก่อน';
+    }
+
+    const readyBtn = document.getElementById('btn-mp-ready');
+    if (readyBtn) {
+      const amReady = !!ready[role];
+      readyBtn.classList.toggle('is-ready', amReady);
+      readyBtn.textContent = amReady ? '⏸️ ยกเลิกพร้อม' : '✅ พร้อมดวล!';
+    }
+  }
+
+  function broadcastRoomState() {
+    if (typeof pvpState === 'undefined' || pvpState.role !== 'host') return;
+    sendRoomPacket({
+      type: 'PVP_ROOM_STATE',
+      format: pvpState.format || 'BO1',
+      series: pvpState.series || { hostWins: 0, guestWins: 0, gameNum: 1 },
+      firstTurnRole: pvpState.firstTurnRole || 'host',
+      roomReady: pvpState.roomReady || { host: false, guest: false },
+      profiles: pvpState.profiles || {}
+    });
+  }
+
+  function checkBothRoomReady() {
+    if (typeof pvpState === 'undefined' || pvpState.role !== 'host' || !pvpState.inWaitingRoom) return;
+    const ready = pvpState.roomReady || { host: false, guest: false };
+    if (ready.host && ready.guest) {
+      setWaitingRoomStatus('✨ ทั้ง 2 ฝั่งพร้อมแล้ว! กำลังเปิดสนามดวล...', 'ok');
+      if (roomLaunchTimer) clearTimeout(roomLaunchTimer);
+      roomLaunchTimer = setTimeout(() => {
+        roomLaunchTimer = null;
+        if (!pvpState.inWaitingRoom || !pvpState.roomReady.host || !pvpState.roomReady.guest) return;
+        const payload = {
+          type: 'START_PVP_MATCH',
+          format: pvpState.format || 'BO1',
+          series: Object.assign({}, pvpState.series || { hostWins: 0, guestWins: 0, gameNum: 1 }),
+          firstTurnRole: pvpState.firstTurnRole || 'host'
+        };
+        sendRoomPacket(payload);
+        if (typeof window.startPvpMatchBoard === 'function') {
+          window.startPvpMatchBoard('host', payload);
+        }
+      }, 650);
+    } else {
+      if (roomLaunchTimer) { clearTimeout(roomLaunchTimer); roomLaunchTimer = null; }
+      const myReady = !!ready.host;
+      setWaitingRoomStatus(
+        myReady ? '⏳ คุณพร้อมแล้ว — รอผู้ท้าชิงกด "พร้อมดวล!"' : 'กดปุ่ม "พร้อมดวล!" ทั้ง 2 ฝั่งเพื่อเริ่มเกม',
+        myReady ? 'ok' : 'info'
+      );
+    }
+  }
+
+  function setLocalReady(nextReady, customStatus) {
+    if (typeof pvpState === 'undefined' || !pvpState.inWaitingRoom || !pvpState.role) return;
+    const role = pvpState.role;
+    pvpState.roomReady = pvpState.roomReady || { host: false, guest: false };
+    pvpState.roomReady[role] = !!nextReady;
+    pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+    pvpState.profiles[role] = getLocalRoomProfile();
+    if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playClick === 'function') window.BOF_AUDIO.playClick();
+
+    renderWaitingRoom();
+    if (role === 'host') {
+      broadcastRoomState();
+      checkBothRoomReady();
+      if (customStatus) setWaitingRoomStatus(customStatus, 'info');
+    } else {
+      sendRoomPacket({
+        type: 'PVP_LOBBY_READY',
+        role: 'guest',
+        ready: !!nextReady,
+        username: getEffectivePlayerName(),
+        avatar: getEffectivePlayerAvatar()
+      });
+      if (customStatus) {
+        setWaitingRoomStatus(customStatus, 'info');
+      } else {
+        setWaitingRoomStatus(
+          nextReady ? '⏳ คุณพร้อมแล้ว — รอเจ้าห้องกด "พร้อมดวล!"' : 'กดปุ่ม "พร้อมดวล!" ทั้ง 2 ฝั่งเพื่อเริ่มเกม',
+          nextReady ? 'ok' : 'info'
+        );
+      }
+    }
+  }
+
+  function enterWaitingRoom(statusText) {
+    if (typeof pvpState === 'undefined') return;
+    if (roomLaunchTimer) { clearTimeout(roomLaunchTimer); roomLaunchTimer = null; }
+    pvpState.inWaitingRoom = true;
+    pvpState.isMultiplayer = false;
+    pvpState.roomReady = { host: false, guest: false };
+    pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+    if (pvpState.role) pvpState.profiles[pvpState.role] = getLocalRoomProfile();
+
+    const choiceModal = document.getElementById('custom-choice-modal');
+    if (choiceModal) choiceModal.style.display = 'none';
+    const mulliganModal = document.getElementById('mulligan-modal');
+    if (mulliganModal) mulliganModal.style.display = 'none';
+    if (typeof removePvpSeriesHud === 'function') removePvpSeriesHud();
+
+    const gameBoard = document.querySelector('.game-container');
+    const lobbyScreen = document.getElementById('lobby-screen');
+    if (gameBoard) gameBoard.style.display = 'none';
+    if (lobbyScreen) lobbyScreen.style.display = '';
+
+    const modal = document.getElementById('pvp-room-modal');
+    if (modal) modal.style.display = 'flex';
+    updateMultiplayerPlayerBanner();
+    showWaitingRoomView(true);
+    populateWaitingRoomDeckSelect();
+    renderWaitingRoom();
+    setWaitingRoomStatus(statusText || '✨ เชื่อมต่อห้องสำเร็จ! เลือกเด็คแล้วกด "พร้อมดวล!" ได้เลย', 'ok');
+  }
+
+  function leavePvpRoom(opts = {}) {
     if (hostKeepAliveTimer) { clearInterval(hostKeepAliveTimer); hostKeepAliveTimer = null; }
     if (hostCreateTimeoutTimer) { clearTimeout(hostCreateTimeoutTimer); hostCreateTimeoutTimer = null; }
+    if (guestTimeoutTimer) { clearTimeout(guestTimeoutTimer); guestTimeoutTimer = null; }
+    if (roomLaunchTimer) { clearTimeout(roomLaunchTimer); roomLaunchTimer = null; }
+
     if (typeof pvpState !== 'undefined') {
-      if (pvpState.conn) try { pvpState.conn.close(); } catch (e) {}
-      if (pvpState.peer) try { pvpState.peer.destroy(); } catch (e) {}
+      if (opts.notifyPeer && pvpState.conn && pvpState.conn.open) {
+        sendRoomPacket({ type: 'PVP_LEAVE_ROOM', username: getEffectivePlayerName() });
+      }
+      const connToClose = pvpState.conn;
+      const peerToDestroy = pvpState.peer;
+      pvpState.isMultiplayer = false;
+      pvpState.inWaitingRoom = false;
       pvpState.conn = null;
       pvpState.peer = null;
       pvpState.roomCode = null;
       pvpState.role = null;
+      pvpState.format = 'BO1';
+      pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+      pvpState.firstTurnRole = 'host';
+      pvpState.roomReady = { host: false, guest: false };
+      pvpState.profiles = { host: null, guest: null };
+      pvpState._seriesRecordedForGame = 0;
+
+      if (connToClose || peerToDestroy) {
+        setTimeout(() => {
+          try { if (connToClose) connToClose.close(); } catch (e) {}
+          try { if (peerToDestroy) peerToDestroy.destroy(); } catch (e) {}
+        }, opts.notifyPeer ? 60 : 0);
+      }
     }
+
+    showWaitingRoomView(false);
     const hostBtn = document.getElementById('btn-create-room');
     const codeBox = document.getElementById('room-code-display');
     if (hostBtn) { hostBtn.disabled = false; hostBtn.textContent = '➕ สร้างห้องใหม่ (รับรหัส 4 หลัก)'; }
     if (codeBox) codeBox.style.display = 'none';
-    setJoinStatus('', 'info');
+    resetGuestJoinButtons();
+    setJoinStatus(opts.statusText || '', opts.statusType || 'info');
+  }
+
+  function handlePvpRoomPacket(data) {
+    if (!data || !data.type || typeof pvpState === 'undefined') return false;
+
+    if (data.type === 'PVP_HELLO' || data.type === 'GUEST_READY') {
+      const oppRole = pvpState.role === 'host' ? 'guest' : 'host';
+      pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+      if (data.username) {
+        pvpState.profiles[oppRole] = { username: data.username, avatar: data.avatar || AVATAR_LEADERS[0].image };
+      }
+      if (pvpState.inWaitingRoom) {
+        renderWaitingRoom();
+        if (pvpState.role === 'host') broadcastRoomState();
+      }
+      return true;
+    }
+
+    if (data.type === 'PVP_ROOM_STATE') {
+      if (data.format) pvpState.format = data.format;
+      if (data.series) pvpState.series = Object.assign({ hostWins: 0, guestWins: 0, gameNum: 1 }, data.series);
+      if (data.firstTurnRole) pvpState.firstTurnRole = data.firstTurnRole;
+      if (data.roomReady) pvpState.roomReady = Object.assign({ host: false, guest: false }, data.roomReady);
+      if (data.profiles) {
+        pvpState.profiles = Object.assign({ host: null, guest: null }, data.profiles);
+        if (pvpState.role) pvpState.profiles[pvpState.role] = getLocalRoomProfile();
+      }
+      if (pvpState.inWaitingRoom) {
+        renderWaitingRoom();
+        const ready = pvpState.roomReady;
+        if (ready.host && ready.guest) {
+          setWaitingRoomStatus('✨ ทั้ง 2 ฝั่งพร้อมแล้ว! กำลังเปิดสนามดวล...', 'ok');
+        } else if (ready[pvpState.role]) {
+          setWaitingRoomStatus('⏳ คุณพร้อมแล้ว — รอเจ้าห้องกด "พร้อมดวล!"', 'ok');
+        }
+      }
+      return true;
+    }
+
+    if (data.type === 'PVP_LOBBY_READY') {
+      if (pvpState.role === 'host') {
+        pvpState.roomReady = pvpState.roomReady || { host: false, guest: false };
+        pvpState.roomReady.guest = !!data.ready;
+        if (data.username) {
+          pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+          pvpState.profiles.guest = { username: data.username, avatar: data.avatar || AVATAR_LEADERS[0].image };
+        }
+        renderWaitingRoom();
+        broadcastRoomState();
+        checkBothRoomReady();
+      }
+      return true;
+    }
+
+    if (data.type === 'PVP_RETURN_ROOM') {
+      if (data.format) pvpState.format = data.format;
+      if (data.resetSeries) {
+        pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+        pvpState.firstTurnRole = 'host';
+      } else if (data.series) {
+        pvpState.series = Object.assign({ hostWins: 0, guestWins: 0, gameNum: 1 }, data.series);
+        pvpState.firstTurnRole = data.firstTurnRole || ((pvpState.series.gameNum % 2 === 0) ? 'guest' : 'host');
+      }
+      const who = data.fromName || 'เพื่อน';
+      const msg = data.resetSeries
+        ? `🔄 ${who} ชวนรีแมตช์ในห้องเดิม! เลือกเด็คแล้วกด "พร้อมดวล!" ได้เลย`
+        : `⚔️ ${who} เข้าห้องรอเกมที่ ${pvpState.series.gameNum}/3 แล้ว! สลับเด็คแล้วกด "พร้อมดวล!"`;
+      enterWaitingRoom(msg);
+      if (pvpState.role === 'host') broadcastRoomState();
+      return true;
+    }
+
+    if (data.type === 'PVP_LEAVE_ROOM') {
+      const who = data.username || 'เพื่อน';
+      if (pvpState.inWaitingRoom || (typeof gameState !== 'undefined' && gameState.gameOver)) {
+        const choiceModal = document.getElementById('custom-choice-modal');
+        if (choiceModal) choiceModal.style.display = 'none';
+        const gameBoard = document.querySelector('.game-container');
+        const lobbyScreen = document.getElementById('lobby-screen');
+        if (gameBoard) gameBoard.style.display = 'none';
+        if (lobbyScreen) lobbyScreen.style.display = '';
+        const modal = document.getElementById('pvp-room-modal');
+        if (modal) modal.style.display = 'flex';
+        leavePvpRoom({ notifyPeer: false, statusText: `🚪 ${who} ออกจากห้องแล้ว`, statusType: 'info' });
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  function showPvpEndMatch(title, desc) {
+    const isWin = String(title).includes('ชนะ');
+    const role = pvpState.role || 'host';
+    const oppRole = role === 'host' ? 'guest' : 'host';
+    pvpState.series = pvpState.series || { hostWins: 0, guestWins: 0, gameNum: 1 };
+    const gNum = pvpState.series.gameNum || 1;
+
+    if (pvpState._seriesRecordedForGame !== gNum) {
+      pvpState._seriesRecordedForGame = gNum;
+      const winnerRole = isWin ? role : oppRole;
+      if (winnerRole === 'host') pvpState.series.hostWins = (pvpState.series.hostWins || 0) + 1;
+      else pvpState.series.guestWins = (pvpState.series.guestWins || 0) + 1;
+    }
+
+    const myWins = role === 'host' ? pvpState.series.hostWins : pvpState.series.guestWins;
+    const oppWins = role === 'host' ? pvpState.series.guestWins : pvpState.series.hostWins;
+    const oppName = (pvpState.profiles && pvpState.profiles[oppRole] && pvpState.profiles[oppRole].username) || 'เพื่อน';
+
+    const isBO3 = pvpState.format === 'BO3';
+    const bo3Ongoing = isBO3 && pvpState.series.hostWins < 2 && pvpState.series.guestWins < 2;
+
+    if (bo3Ongoing) {
+      const nextGameNum = gNum + 1;
+      const nextFirstRole = (nextGameNum % 2 === 0) ? 'guest' : 'host';
+      const summaryDesc = `${desc || ''}\n\n🏆 สกอร์ซีรีส์ BO3 (เกมที่ ${gNum}/3): คุณ ${myWins} - ${oppWins} ${oppName}`;
+      showChoiceModal(title, summaryDesc, [
+        {
+          label: `⚔️ เกมถัดไป (เกมที่ ${nextGameNum}/3 · สลับเด็คได้)`,
+          color: '#16a34a',
+          onSelect: () => {
+            pvpState.series.gameNum = nextGameNum;
+            pvpState.firstTurnRole = nextFirstRole;
+            sendRoomPacket({
+              type: 'PVP_RETURN_ROOM',
+              resetSeries: false,
+              format: 'BO3',
+              series: Object.assign({}, pvpState.series),
+              firstTurnRole: nextFirstRole,
+              fromName: getEffectivePlayerName()
+            });
+            enterWaitingRoom(`⚔️ เตรียมลุย BO3 เกมที่ ${nextGameNum}/3! สลับเด็คแล้วกด "พร้อมดวล!"`);
+            if (pvpState.role === 'host') broadcastRoomState();
+          }
+        },
+        {
+          label: '🚪 ออกจากห้อง / กลับล็อบบี้',
+          color: '#475569',
+          onSelect: () => {
+            if (typeof returnToLobbyScreen === 'function') returnToLobbyScreen();
+          }
+        }
+      ]);
+      return;
+    }
+
+    const finalTitle = isBO3
+      ? (myWins >= 2 ? `🏆 ชนะซีรีส์ BO3! (${myWins} - ${oppWins})` : `💔 จบซีรีส์ BO3 (${myWins} - ${oppWins})`)
+      : title;
+    const finalDesc = isBO3
+      ? `${desc || ''}\n\nสรุปผล BO3: คุณ ${myWins} - ${oppWins} ${oppName}`
+      : (desc || '');
+
+    showChoiceModal(finalTitle, finalDesc, [
+      {
+        label: '🔄 รีแมตช์ในห้องเดิม (ไม่ต้องสร้างรหัสใหม่)',
+        color: '#16a34a',
+        onSelect: () => {
+          pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+          pvpState.firstTurnRole = 'host';
+          sendRoomPacket({
+            type: 'PVP_RETURN_ROOM',
+            resetSeries: true,
+            format: pvpState.format || 'BO1',
+            series: { hostWins: 0, guestWins: 0, gameNum: 1 },
+            firstTurnRole: 'host',
+            fromName: getEffectivePlayerName()
+          });
+          enterWaitingRoom('🔄 กลับเข้าห้องเดิมแล้ว! เลือกเด็คหรือสลับ BO1/BO3 แล้วกด "พร้อมดวล!"');
+          if (pvpState.role === 'host') broadcastRoomState();
+        }
+      },
+      {
+        label: '🏠 กลับสู่หน้าล็อบบี้หลัก',
+        color: '#3b82f6',
+        onSelect: () => {
+          if (typeof returnToLobbyScreen === 'function') returnToLobbyScreen();
+        }
+      }
+    ]);
+  }
+
+  function cancelHostRoom() {
+    leavePvpRoom({ notifyPeer: true });
   }
 
   window.createPvpRoomAsHost = function () {
@@ -1034,6 +1599,12 @@
       pvpState.role = 'host';
       pvpState.roomCode = randomCode;
       pvpState.conn = null;
+      pvpState.inWaitingRoom = false;
+      pvpState.format = 'BO1';
+      pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+      pvpState.firstTurnRole = 'host';
+      pvpState.roomReady = { host: false, guest: false };
+      pvpState.profiles = { host: getLocalRoomProfile(), guest: null };
 
       // Timeout หากเซิร์ฟเวอร์ตอบสนองช้าเกิน 7 วินาที -> auto-retry สุ่มรหัสใหม่ทันที
       hostCreateTimeoutTimer = setTimeout(() => {
@@ -1063,7 +1634,7 @@
 
       // ดักจับกรณีสัญญาณหลุดเมื่อสลับหน้าจอไปแอปอื่นเพื่อส่งลิงก์
       pvpState.peer.on('disconnected', () => {
-        if (pvpState.role === 'host' && !pvpState.isMultiplayer && pvpState.peer && !pvpState.peer.destroyed) {
+        if (pvpState.role === 'host' && !pvpState.isMultiplayer && !pvpState.inWaitingRoom && pvpState.peer && !pvpState.peer.destroyed) {
           if (codeEl) codeEl.textContent = '🔄 กำลังเชื่อมต่อสัญญาณใหม่...';
           try { pvpState.peer.reconnect(); } catch (e) {}
         }
@@ -1082,40 +1653,36 @@
       });
 
       pvpState.peer.on('connection', conn => {
+        if (pvpState.conn && pvpState.conn.open && pvpState.conn !== conn) {
+          try { conn.close(); } catch (e) {}
+          return;
+        }
         if (hostKeepAliveTimer) { clearInterval(hostKeepAliveTimer); hostKeepAliveTimer = null; }
         pvpState.conn = conn;
         if (codeEl) codeEl.textContent = '✨ เพื่อนเชื่อมต่อแล้ว!';
-        setJoinStatus('✨ เพื่อนกำลังเข้าสู่ห้อง กำลังเตรียมกระดานดวล...', 'ok');
+        setJoinStatus('✨ เพื่อนเข้าห้องแล้ว กำลังเปิดห้องรอเตรียมดวล...', 'ok');
 
-        let matchStarted = false;
-        const triggerMatchStart = () => {
-          if (matchStarted) return;
-          matchStarted = true;
-          try {
-            conn.send({ type: 'START_PVP_MATCH' });
-            conn.send({
-              type: 'PLAYER_PROFILE',
-              username: getEffectivePlayerName(),
-              avatar: getEffectivePlayerAvatar()
-            });
-          } catch (e) {}
-          if (typeof startPvpMatchBoard === 'function') {
-            startPvpMatchBoard('host');
-          }
+        let enteredRoom = false;
+        const onHostConnOpen = () => {
+          if (enteredRoom) return;
+          enteredRoom = true;
+          pvpState.profiles.host = getLocalRoomProfile();
+          enterWaitingRoom('✨ เพื่อนเข้าห้องแล้ว! เลือกรูปแบบ BO1/BO3 และเด็ค แล้วกด "พร้อมดวล!"');
+          sendRoomPacket(Object.assign({ type: 'PVP_HELLO', role: 'host' }, getLocalRoomProfile()));
+          broadcastRoomState();
         };
 
         if (conn.open) {
-          triggerMatchStart();
+          onHostConnOpen();
         } else {
-          conn.on('open', triggerMatchStart);
+          conn.on('open', onHostConnOpen);
         }
 
         conn.on('data', data => {
-          if (!matchStarted && data && (data.type === 'START_PVP_MATCH' || data.type === 'PLAYER_PROFILE' || data.type === 'GUEST_READY')) {
-            triggerMatchStart();
-          }
-          if (typeof handleIncomingPvpData === 'function') {
-            handleIncomingPvpData(data);
+          if (!enteredRoom) onHostConnOpen();
+          if (handlePvpRoomPacket(data)) return;
+          if (typeof window.handleIncomingPvpData === 'function') {
+            window.handleIncomingPvpData(data);
           }
         });
 
@@ -1125,6 +1692,8 @@
             disableControls();
             if (typeof _originalSetLog === 'function') _originalSetLog('🔌 ฝ่ายตรงข้ามออกจากการเชื่อมต่อ!');
             showEndMatchModal('🏆 คุณชนะ!', 'ฝ่ายตรงข้ามตัดการเชื่อมต่อไป');
+          } else if (pvpState.inWaitingRoom) {
+            leavePvpRoom({ notifyPeer: false, statusText: '🔌 เพื่อนหลุดการเชื่อมต่อหรือออกจากห้องแล้ว', statusType: 'error' });
           }
         });
       });
@@ -1133,6 +1702,11 @@
 
   window.joinPvpRoomAsGuest = function (codeInput) {
     const code = String(codeInput || '').replace(/\D+/g, '').slice(0, 4);
+    const modal = document.getElementById('pvp-room-modal');
+    if (modal && modal.style.display === 'none') {
+      modal.style.display = 'flex';
+      updateMultiplayerPlayerBanner();
+    }
     if (!code || code.length !== 4) {
       setJoinStatus('⚠️ กรุณากรอกรหัสห้องเป็นตัวเลข 4 หลัก เช่น 4829', 'error');
       const inp = document.getElementById('input-join-code');
@@ -1148,12 +1722,19 @@
     const quickJoinBtn = document.getElementById('btn-quick-join-invite');
     if (joinBtn) { joinBtn.disabled = true; joinBtn.textContent = '⏳ กำลังค้นหา...'; }
     if (quickJoinBtn) { quickJoinBtn.disabled = true; quickJoinBtn.textContent = '⏳ กำลังเข้าห้อง...'; }
-    if (joinInp) joinInp.disabled = true;
+    if (joinInp) { joinInp.value = code; joinInp.disabled = true; }
     setJoinStatus(`🔄 กำลังค้นหาและเชื่อมต่อไปยังห้อง ${code}...`, 'info');
 
     if (typeof pvpState !== 'undefined') {
       pvpState.role = 'guest';
       pvpState.roomCode = code;
+      pvpState.inWaitingRoom = false;
+      pvpState.format = 'BO1';
+      pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+      pvpState.firstTurnRole = 'host';
+      pvpState.roomReady = { host: false, guest: false };
+      pvpState.profiles = { host: null, guest: getLocalRoomProfile() };
+
       if (pvpState.peer) try { pvpState.peer.destroy(); } catch (e) {}
       pvpState.peer = new Peer(BOF_PEER_CONFIG);
 
@@ -1165,9 +1746,8 @@
           pvpState.conn = null;
           pvpState.peer = null;
           setJoinStatus(`⚠️ ไม่พบห้อง ${code} หรือเจ้าของห้องสลับไปแอปอื่น (ให้เพื่อนเปิดหน้าเกมรอไว้)`, 'error');
-          if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'เข้าร่วมห้อง ▶'; }
-          if (quickJoinBtn) { quickJoinBtn.disabled = false; quickJoinBtn.textContent = '⚔️ เข้าร่วมทันที'; }
-          if (joinInp) { joinInp.disabled = false; joinInp.focus(); }
+          resetGuestJoinButtons();
+          if (joinInp) joinInp.focus();
         }
       }, 14000);
 
@@ -1175,36 +1755,30 @@
         const conn = pvpState.peer.connect(`my-tcg-room-${code}`, Object.assign({ reliable: true }, BOF_PEER_CONFIG));
         pvpState.conn = conn;
 
-        let guestStarted = false;
-        const triggerGuestReady = () => {
-          if (guestStarted) return;
+        let enteredRoom = false;
+        const onGuestConnOpen = () => {
+          if (enteredRoom) return;
+          enteredRoom = true;
           hasConnected = true;
           clearTimeout(guestTimeoutTimer);
-          setJoinStatus('✅ เชื่อมต่อห้องสำเร็จ! กำลังเข้าสู่การดวล...', 'ok');
-          try {
-            conn.send({
-              type: 'PLAYER_PROFILE',
-              username: getEffectivePlayerName(),
-              avatar: getEffectivePlayerAvatar()
-            });
-            conn.send({ type: 'GUEST_READY' });
-          } catch (e) {}
+          resetGuestJoinButtons();
+          enterWaitingRoom('✨ เข้าห้องสำเร็จ! เลือกเด็คของคุณแล้วกด "พร้อมดวล!" ได้เลย');
+          sendRoomPacket(Object.assign({ type: 'PVP_HELLO', role: 'guest' }, getLocalRoomProfile()));
         };
 
         if (conn.open) {
-          triggerGuestReady();
+          onGuestConnOpen();
         } else {
-          conn.on('open', triggerGuestReady);
+          conn.on('open', onGuestConnOpen);
         }
 
         conn.on('data', data => {
           hasConnected = true;
           clearTimeout(guestTimeoutTimer);
-          if (data && data.type === 'START_PVP_MATCH') {
-            guestStarted = true;
-          }
-          if (typeof handleIncomingPvpData === 'function') {
-            handleIncomingPvpData(data);
+          if (!enteredRoom && data && data.type !== 'START_PVP_MATCH') onGuestConnOpen();
+          if (handlePvpRoomPacket(data)) return;
+          if (typeof window.handleIncomingPvpData === 'function') {
+            window.handleIncomingPvpData(data);
           }
         });
 
@@ -1214,24 +1788,22 @@
             disableControls();
             if (typeof _originalSetLog === 'function') _originalSetLog('🔌 ฝ่ายตรงข้ามออกจากการเชื่อมต่อ!');
             showEndMatchModal('🏆 คุณชนะ!', 'ฝ่ายตรงข้ามตัดการเชื่อมต่อไป');
+          } else if (pvpState.inWaitingRoom) {
+            leavePvpRoom({ notifyPeer: false, statusText: '🔌 เจ้าห้องปิดห้องหรือหลุดการเชื่อมต่อ', statusType: 'error' });
           }
         });
 
         conn.on('error', () => {
           clearTimeout(guestTimeoutTimer);
           setJoinStatus(`⚠️ เกิดข้อผิดพลาดในการเชื่อมต่อไปยังห้อง ${code}`, 'error');
-          if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'เข้าร่วมห้อง ▶'; }
-          if (quickJoinBtn) { quickJoinBtn.disabled = false; quickJoinBtn.textContent = '⚔️ เข้าร่วมทันที'; }
-          if (joinInp) { joinInp.disabled = false; }
+          resetGuestJoinButtons();
         });
       });
 
       pvpState.peer.on('error', () => {
         clearTimeout(guestTimeoutTimer);
         setJoinStatus(`⚠️ ไม่พบห้อง ${code} หรือระบบเครือข่ายขัดข้อง`, 'error');
-        if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'เข้าร่วมห้อง ▶'; }
-        if (quickJoinBtn) { quickJoinBtn.disabled = false; quickJoinBtn.textContent = '⚔️ เข้าร่วมทันที'; }
-        if (joinInp) { joinInp.disabled = false; }
+        resetGuestJoinButtons();
       });
     }
   };
@@ -1273,6 +1845,77 @@
       }).catch(() => {
         prompt('ลิงก์สำหรับส่งให้เพื่อน:', url);
       });
+    });
+
+    // ปุ่มแชร์ลิงก์ชวนเพื่อน (Web Share API + Fallback คัดลอกคลิปบอร์ด)
+    document.getElementById('btn-share-room-link')?.addEventListener('click', () => {
+      const code = typeof pvpState !== 'undefined' ? pvpState.roomCode : null;
+      if (!code) return;
+      const url = window.location.origin + window.location.pathname + '?room=' + code;
+      const btn = document.getElementById('btn-share-room-link');
+      const flashBtn = txt => {
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = txt;
+        setTimeout(() => { btn.textContent = old; }, 2000);
+      };
+      const copyFallback = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => flashBtn('✓ คัดลอกลิงก์แล้ว!')).catch(() => prompt('ส่งลิงก์นี้ให้เพื่อน:', url));
+        } else {
+          prompt('ส่งลิงก์นี้ให้เพื่อน:', url);
+        }
+      };
+      if (navigator.share) {
+        navigator.share({
+          title: 'Battle of Friends — ชวนดวลการ์ด!',
+          text: `มาดวลการ์ด BOF กัน! รหัสห้อง: ${code}`,
+          url
+        }).then(() => flashBtn('✓ แชร์แล้ว!')).catch(err => {
+          if (err && err.name === 'AbortError') return;
+          copyFallback();
+        });
+      } else {
+        copyFallback();
+      }
+    });
+
+    // ปุ่มเลือกรูปแบบ BO1 / BO3 ในห้องรอ (Host เท่านั้น)
+    document.getElementById('mp-format-group')?.addEventListener('click', e => {
+      const btn = e.target.closest('.mp-fmt-btn');
+      if (!btn || btn.disabled) return;
+      if (typeof pvpState === 'undefined' || pvpState.role !== 'host' || !pvpState.inWaitingRoom) return;
+      const nextFmt = btn.dataset.format === 'BO3' ? 'BO3' : 'BO1';
+      if (pvpState.format === nextFmt) return;
+      if (window.BOF_AUDIO && typeof window.BOF_AUDIO.playClick === 'function') window.BOF_AUDIO.playClick();
+      pvpState.format = nextFmt;
+      pvpState.series = { hostWins: 0, guestWins: 0, gameNum: 1 };
+      pvpState.firstTurnRole = 'host';
+      renderWaitingRoom();
+      broadcastRoomState();
+      setWaitingRoomStatus(
+        nextFmt === 'BO3'
+          ? '🏆 เปลี่ยนเป็นรูปแบบ BO3 (ชนะ 2 ใน 3 · สลับเด็คได้ระหว่างเกม)'
+          : '⚔️ เปลี่ยนเป็นรูปแบบ BO1 (เกมเดียวรู้ผล)',
+        'info'
+      );
+    });
+
+    // สลับเด็คภายในห้องรอโดยไม่หลุดการเชื่อมต่อ
+    document.getElementById('mp-wr-deck-select')?.addEventListener('change', e => {
+      applyWaitingRoomDeckChoice(e.target.value);
+    });
+
+    // ปุ่ม Ready Check ในห้องรอ
+    document.getElementById('btn-mp-ready')?.addEventListener('click', () => {
+      if (typeof pvpState === 'undefined' || !pvpState.inWaitingRoom || !pvpState.role) return;
+      const cur = !!(pvpState.roomReady && pvpState.roomReady[pvpState.role]);
+      setLocalReady(!cur);
+    });
+
+    // ปุ่มออกจากห้องในห้องรอ
+    document.getElementById('btn-mp-leave-room')?.addEventListener('click', () => {
+      leavePvpRoom({ notifyPeer: true, statusText: '🚪 ออกจากห้องเรียบร้อยแล้ว', statusType: 'info' });
     });
 
     // ปุ่มวางรหัสห้องจากคลิปบอร์ด
@@ -1332,12 +1975,19 @@
       renderAuthBar();
       updateInGamePlayerIdentity();
       updateMultiplayerPlayerBanner();
+      if (typeof pvpState !== 'undefined' && pvpState.inWaitingRoom && pvpState.role) {
+        pvpState.profiles = pvpState.profiles || { host: null, guest: null };
+        pvpState.profiles[pvpState.role] = getLocalRoomProfile();
+        renderWaitingRoom();
+        sendRoomPacket(Object.assign({ type: 'PVP_HELLO', role: pvpState.role }, getLocalRoomProfile()));
+        if (pvpState.role === 'host') broadcastRoomState();
+      }
     });
 
     // ตรวจจับกรณีสลับหน้าจอ (เช่น กลับมาจากแอปแชทหลังส่งลิงก์ให้เพื่อน) ให้ต่อสัญญาณห้องทันที
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        if (typeof pvpState !== 'undefined' && pvpState.role === 'host' && !pvpState.isMultiplayer && pvpState.peer) {
+        if (typeof pvpState !== 'undefined' && pvpState.role === 'host' && !pvpState.isMultiplayer && !pvpState.inWaitingRoom && pvpState.peer) {
           if (pvpState.peer.disconnected && !pvpState.peer.destroyed) {
             const codeEl = document.getElementById('my-room-code');
             if (codeEl) codeEl.textContent = '🔄 กำลังฟื้นฟูห้อง...';
@@ -1350,6 +2000,20 @@
     // ตรวจจับ URL Parameter ชวนเข้าห้อง (?room=XXXX หรือ #room=XXXX)
     checkUrlInviteRoom();
   }
+
+  window.BOFPvpRoom = {
+    showEndMatch: showPvpEndMatch,
+    enterWaitingRoom,
+    renderWaitingRoom,
+    leaveRoom: leavePvpRoom,
+    onReturnToLobby: () => {
+      if (typeof pvpState !== 'undefined' && pvpState.conn && pvpState.conn.open) {
+        sendRoomPacket({ type: 'PVP_LEAVE_ROOM', username: getEffectivePlayerName() });
+      }
+      showWaitingRoomView(false);
+      resetGuestJoinButtons();
+    }
+  };
 
   function checkUrlInviteRoom() {
     try {
@@ -1449,11 +2113,18 @@
     getEffectivePlayerAvatar,
     onOpenMultiplayerModal: () => {
       updateMultiplayerPlayerBanner();
-      setJoinStatus('', 'info');
+      if (typeof pvpState !== 'undefined' && pvpState.inWaitingRoom && pvpState.conn && pvpState.conn.open) {
+        showWaitingRoomView(true);
+        populateWaitingRoomDeckSelect();
+        renderWaitingRoom();
+      } else {
+        showWaitingRoomView(false);
+        setJoinStatus('', 'info');
+      }
     },
     onCloseMultiplayerModal: () => {
-      if (typeof pvpState !== 'undefined' && pvpState.role === 'host' && !pvpState.isMultiplayer) {
-        cancelHostRoom();
+      if (typeof pvpState !== 'undefined' && (pvpState.inWaitingRoom || (pvpState.role === 'host' && !pvpState.isMultiplayer))) {
+        leavePvpRoom({ notifyPeer: true });
       }
       setJoinStatus('', 'info');
     },

@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="css/choice-ui.css?v=20261219m">
   <link rel="stylesheet" href="css/panel-motion.css">
   <link rel="stylesheet" href="css/lobby.css?v=20261219d">
-  <link rel="stylesheet" href="css/auth.css?v=20261116b">
+  <link rel="stylesheet" href="css/auth.css?v=20261223b">
   <link rel="stylesheet" href="css/shop.css?v=20261220j">
   <link rel="stylesheet" href="css/pack-open.css?v=20261220j">
   <link rel="stylesheet" href="css/boss-tower.css?v=20261220l">
@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261223a">
+  <link rel="stylesheet" href="css/mobile.css?v=20261223b">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -643,41 +643,105 @@
         <button type="button" id="btn-quick-join-invite" class="mp-btn-green">⚔️ เข้าร่วมทันที</button>
       </div>
 
-      <!-- การ์ดที่ 1: สำหรับ Host (สร้างห้อง) -->
-      <div class="mp-card">
-        <div class="mp-card-title">👑 ฝั่งเจ้าบ้าน (Host)</div>
-        <button type="button" class="mp-btn-host" id="btn-create-room">
-          ➕ สร้างห้องใหม่ (รับรหัส 4 หลัก)
-        </button>
+      <!-- มุมมองที่ 1: สร้างห้อง / เข้าร่วมห้อง (ซ่อนอัตโนมัติเมื่อเชื่อมต่อเข้าห้องรอ) -->
+      <div id="mp-setup-view">
+        <!-- การ์ดที่ 1: สำหรับ Host (สร้างห้อง) -->
+        <div class="mp-card">
+          <div class="mp-card-title">👑 ฝั่งเจ้าบ้าน (Host)</div>
+          <button type="button" class="mp-btn-host" id="btn-create-room">
+            ➕ สร้างห้องใหม่ (รับรหัส 4 หลัก)
+          </button>
 
-        <div id="room-code-display" class="mp-code-box-wrap" style="display: none;">
-          <div class="mp-code-box-label">รหัสห้องสำหรับส่งให้เพื่อน:</div>
-          <div class="mp-code-val" id="my-room-code">----</div>
-          <div class="mp-share-group">
-            <button type="button" id="btn-copy-room-code" class="mp-btn-copy">📋 คัดลอกรหัสห้อง</button>
-            <button type="button" id="btn-copy-room-link" class="mp-btn-link">🔗 คัดลอกลิงก์ชวนเพื่อน</button>
+          <div id="room-code-display" class="mp-code-box-wrap" style="display: none;">
+            <div class="mp-code-box-label">รหัสห้องสำหรับส่งให้เพื่อน:</div>
+            <div class="mp-code-val" id="my-room-code">----</div>
+            <div class="mp-share-group">
+              <button type="button" id="btn-copy-room-code" class="mp-btn-copy">📋 คัดลอกรหัส</button>
+              <button type="button" id="btn-copy-room-link" class="mp-btn-link">🔗 คัดลอกลิงก์</button>
+              <button type="button" id="btn-share-room-link" class="mp-btn-share">📤 แชร์ชวนเพื่อน</button>
+            </div>
+            <div class="mp-waiting-indicator">
+              <span class="mp-radar-ping"></span>
+              <span>รอเพื่อนเข้าร่วมห้อง... (เปิดหน้านี้รอไว้)</span>
+            </div>
+            <div>
+              <button type="button" id="btn-cancel-host-room" class="mp-btn-cancel">❌ ยกเลิก / ปิดห้องนี้</button>
+            </div>
           </div>
-          <div class="mp-waiting-indicator">
-            <span class="mp-radar-ping"></span>
-            <span>รอเพื่อนเข้าร่วมห้อง... (เปิดหน้านี้รอไว้)</span>
+        </div>
+
+        <!-- การ์ดที่ 2: สำหรับ Guest (เข้าร่วมห้องเพื่อน) -->
+        <div class="mp-card">
+          <div class="mp-card-title">⚔️ ฝั่งผู้ท้าชิง (Guest)</div>
+          <div class="mp-join-row">
+            <div class="mp-input-wrap">
+              <input type="text" id="input-join-code" class="mp-join-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="กรอกรหัส 4 หลัก">
+              <button type="button" id="btn-paste-join-code" class="mp-paste-inside" title="วางรหัสจากคลิปบอร์ด">📋 วาง</button>
+            </div>
+            <button type="button" class="mp-btn-join" id="btn-join-room">เข้าร่วมห้อง ▶</button>
           </div>
-          <div>
-            <button type="button" id="btn-cancel-host-room" class="mp-btn-cancel">❌ ยกเลิก / ปิดห้องนี้</button>
-          </div>
+          <div id="mp-join-status" class="mp-status-msg" style="display: none;"></div>
         </div>
       </div>
 
-      <!-- การ์ดที่ 2: สำหรับ Guest (เข้าร่วมห้องเพื่อน) -->
-      <div class="mp-card">
-        <div class="mp-card-title">⚔️ ฝั่งผู้ท้าชิง (Guest)</div>
-        <div class="mp-join-row">
-          <div class="mp-input-wrap">
-            <input type="text" id="input-join-code" class="mp-join-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="กรอกรหัส 4 หลัก">
-            <button type="button" id="btn-paste-join-code" class="mp-paste-inside" title="วางรหัสจากคลิปบอร์ด">📋 วาง</button>
+      <!-- มุมมองที่ 2: ห้องรอเตรียมดวล (Pre-Match Waiting Room + Ready Check + BO1/BO3 + สลับเด็ค) -->
+      <div id="mp-waiting-room" class="mp-waiting-room" style="display: none;">
+        <div class="mp-wr-top">
+          <div class="mp-wr-room-meta">
+            <span class="mp-wr-room-chip">ห้อง #<strong id="mp-wr-code">----</strong></span>
+            <span class="mp-wr-conn-pill" id="mp-wr-conn-pill">🟢 เชื่อมต่อแล้ว</span>
           </div>
-          <button type="button" class="mp-btn-join" id="btn-join-room">เข้าร่วมห้อง ▶</button>
+          <div class="mp-format-group" id="mp-format-group" role="group" aria-label="รูปแบบการแข่งขัน">
+            <button type="button" class="mp-fmt-btn is-active" data-format="BO1">⚔️ BO1</button>
+            <button type="button" class="mp-fmt-btn" data-format="BO3">🏆 BO3 (2 ใน 3)</button>
+          </div>
         </div>
-        <div id="mp-join-status" class="mp-status-msg" style="display: none;"></div>
+
+        <div class="mp-wr-versus">
+          <div class="mp-wr-player" id="mp-wr-host-card">
+            <span class="mp-wr-role">👑 เจ้าห้อง</span>
+            <img class="mp-wr-avatar" id="mp-wr-host-avatar" src="images/thumbs/เด็คจิต/1.webp" alt="Host">
+            <strong class="mp-wr-name" id="mp-wr-host-name">เจ้าห้อง</strong>
+            <span class="mp-wr-ready-badge" id="mp-wr-host-ready">⏳ รอเตรียมตัว</span>
+          </div>
+
+          <div class="mp-wr-center">
+            <div class="mp-wr-vs-badge" id="mp-wr-vs-badge">VS</div>
+            <div class="mp-wr-score-box" id="mp-wr-score-box" style="display: none;">
+              <div class="mp-wr-score-val" id="mp-wr-score-val">0 - 0</div>
+              <div class="mp-wr-score-sub" id="mp-wr-score-sub">เกมที่ 1 / 3</div>
+            </div>
+            <div class="mp-wr-first-note" id="mp-wr-first-note">🎲 เจ้าห้องเริ่มก่อน</div>
+          </div>
+
+          <div class="mp-wr-player" id="mp-wr-guest-card">
+            <span class="mp-wr-role">⚔️ ผู้ท้าชิง</span>
+            <img class="mp-wr-avatar" id="mp-wr-guest-avatar" src="images/thumbs/เด็คจิต/1.webp" alt="Guest">
+            <strong class="mp-wr-name" id="mp-wr-guest-name">ผู้ท้าชิง</strong>
+            <span class="mp-wr-ready-badge" id="mp-wr-guest-ready">⏳ รอเตรียมตัว</span>
+          </div>
+        </div>
+
+        <div class="mp-wr-deck-box">
+          <div class="mp-wr-deck-head">
+            <span>🃏 เด็คของคุณ</span>
+            <small>ซ่อนจากคู่แข่งจนเริ่มเกม</small>
+          </div>
+          <div class="mp-wr-deck-row">
+            <img class="mp-wr-deck-thumb" id="mp-wr-deck-thumb" src="images/thumbs/เด็คจิต/1.webp" alt="Deck">
+            <div class="mp-wr-deck-select-wrap">
+              <select id="mp-wr-deck-select" class="mp-wr-deck-select" aria-label="เลือกเด็คสำหรับดวล"></select>
+              <span class="mp-wr-deck-meta" id="mp-wr-deck-meta">ลีดเดอร์ 1 + การ์ด 20 ใบ</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="mp-wr-status" class="mp-status-msg is-info">กดปุ่ม "พร้อมดวล!" ทั้ง 2 ฝั่งเพื่อเริ่มเกม</div>
+
+        <div class="mp-wr-actions">
+          <button type="button" id="btn-mp-ready" class="mp-btn-ready">✅ พร้อมดวล!</button>
+          <button type="button" id="btn-mp-leave-room" class="mp-btn-leave">🚪 ออกจากห้อง</button>
+        </div>
       </div>
 
       <button type="button" class="btn" id="btn-close-pvp-modal" style="background: #334155; width: 100%; height: 40px; font-weight: 600; border-radius: 10px;">⬅️ กลับหน้าล็อบบี้</button>
@@ -1144,7 +1208,7 @@
   <script src="js/cards/schema.js?v=20261122a"></script>
   <script src="js/audio.js?v=20261220j"></script>
   <script src="js/bof-icons.js?v=20261219k"></script>
-  <script src="js/game.js?v=20261220l"></script>
+  <script src="js/game.js?v=20261223b"></script>
   <script>
     if (typeof window.BOF_VERSION === 'undefined' || window.BOF_VERSION !== '20261121R') {
       console.warn('[BOF] Stale script version detected, auto-refreshing cache...');
@@ -1159,7 +1223,7 @@
   <script src="js/card-drag.js?v=20261115h"></script>
   <script src="js/holo.js?v=20261219d"></script>
   <script src="js/lobby.js?v=20261219b"></script>
-  <script src="js/auth.js?v=20261127a"></script>
+  <script src="js/auth.js?v=20261223b"></script>
   <script src="js/shop.js?v=20261220j"></script>
   <script src="js/collection.js?v=20261220e"></script>
   <script src="js/deck-themes.js?v=20261220b"></script>
