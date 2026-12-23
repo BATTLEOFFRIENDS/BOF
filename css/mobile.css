@@ -1703,3 +1703,275 @@ html.is-mobile .pvp-series-pill {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* =============================================================================
+   12. มุมมองหน้าแบทเทิล 2D / 3D บนมือถือ (Mobile 3D Tabletop + Thumb-Zone HUD)
+   ============================================================================= */
+html.is-mobile #bof-game-arena .bof-view-switch {
+  padding: 1.5px;
+  gap: 1px;
+  flex-shrink: 0;
+}
+html.is-mobile #bof-game-arena .bof-view-switch-btn {
+  font-size: 10px;
+  padding: 4px 7px;
+}
+
+/* โหมด 3D บนมือถือแนวตั้ง */
+html.is-mobile[data-battle-view="3d"] body.bof-arena-3d-active {
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #050816 !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena {
+  --card-h: clamp(64px, 11.2dvh, 94px);
+  --card-w: calc(var(--card-h) * .714);
+  --hand-h: clamp(80px, 12.6dvh, 108px);
+  --hand-w: calc(var(--hand-h) * .714);
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+  background:
+    radial-gradient(85% 52% at 50% 42%, rgba(30, 58, 138, 0.34) 0%, rgba(9, 14, 34, 0.85) 64%, #050816 100%) !important;
+}
+
+/* แถบข้อมูลคู่แข่งด้านบนสุด (Flat Screen-Space) */
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-hud-layer {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 0;
+  z-index: 15;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-bottom-left {
+  display: none !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
+  background: rgba(13, 19, 44, 0.9);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud.is-turn {
+  border-color: rgba(251, 113, 133, 0.85);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 1.5px solid rgba(251, 113, 133, 0.8);
+  flex: none;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-name {
+  font: 700 11.5px/1.1 var(--font-display, 'Kanit', sans-serif);
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fda4af;
+  flex: none;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-hp-row {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-pips {
+  display: none;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-hp-num {
+  font: 800 11.5px/1 var(--font-display, 'Kanit', sans-serif);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.85);
+  white-space: nowrap;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hud .b3d-hp-num small {
+  font-size: 8.5px;
+  margin-left: 2px;
+  opacity: 0.9;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hand-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(13, 19, 44, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hand-slot .ai-hand-fan {
+  flex: none;
+  width: auto;
+  max-width: 68px;
+  height: 18px;
+  padding-inline: 3px;
+  align-items: center;
+  overflow: visible;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hand-pill {
+  font: 700 10.5px/1 var(--font-display, 'Kanit', sans-serif);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-opp-hand-pill b {
+  color: #7dd3fc;
+}
+
+/* โต๊ะสนาม 3D เฉียงตรงกลางจอ (พอดีจอ 390px ไม่มีล้นข้าง) */
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 720px;
+  perspective-origin: 50% 42%;
+  overflow: hidden;
+  padding: 2px 0;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table {
+  width: 97%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 15px;
+  border: 1.5px solid rgba(125, 211, 252, 0.56);
+  background: rgba(10, 15, 34, 0.92);
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  transform: rotateX(17deg) scale(0.95);
+  box-shadow:
+    0 5px 0 #111a36,
+    0 7px 0 rgba(125, 211, 252, 0.36),
+    0 18px 34px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(56, 189, 248, 0.16);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .mat-half {
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  border: 0 !important;
+  padding: 6px 5px !important;
+  gap: 0 !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .mat-half > .mat-grid-row {
+  position: relative;
+  z-index: 2;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .mat-half:not(.mat-defeated)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(90deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(4, 7, 20, 0.34) 0%, rgba(4, 7, 20, 0.04) 55%, rgba(255, 255, 255, 0.04) 100%);
+  background-size: 36px 36px, 36px 36px, 100% 100%;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .player-mat-half:not(.mat-defeated)::before {
+  background-image:
+    linear-gradient(90deg, rgba(186, 230, 253, 0.045) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(186, 230, 253, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(4, 7, 20, 0.02) 50%, rgba(4, 7, 20, 0.22) 100%);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena[data-arena-theme]:not([data-arena-theme="default"]) .b3d-table > .player-mat-half:not(.mat-defeated)::before {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(4, 7, 20, 0.02) 55%, rgba(4, 7, 20, 0.22) 100%);
+  background-size: 100% 100%;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena[data-arena-theme]:not([data-arena-theme="default"]) .b3d-table > .player-mat-half {
+  background-size: 100% 100%, 100% 100% !important;
+  background-position: center, center !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .ai-mat-half {
+  border-radius: 14px 14px 0 0 !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-table > .player-mat-half {
+  border-radius: 0 0 14px 14px !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .ai-mat-half > .side-header-bar {
+  display: none !important;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-seam {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  flex: none;
+  z-index: 6;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(125, 211, 252, 0.72) 22%, rgba(253, 224, 71, 0.95) 50%, rgba(125, 211, 252, 0.72) 78%, rgba(56, 189, 248, 0.12));
+  box-shadow: 0 0 10px rgba(125, 211, 252, 0.55);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-seam::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 1.5px;
+  background: #fde68a;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.95);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .mat-side-col .info-box {
+  box-shadow:
+    0 2px 0 rgba(30, 41, 59, 0.95),
+    0 4px 0 rgba(15, 23, 42, 0.95),
+    0 8px 14px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* มือผู้เล่น + Quick-Peek Strip และแถบควบคุมนิ้วโป้ง (Screen-Space ตรงไม่เอียง) */
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-hand-slot {
+  flex: 0 0 auto;
+  width: 100%;
+  position: relative;
+  z-index: 22;
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .b3d-hand-slot .hand-row {
+  background: rgba(9, 13, 28, 0.72) !important;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+}
+html.is-mobile[data-battle-view="3d"] #bof-game-arena .mat-divider-zone {
+  order: 4;
+  flex: 0 0 auto;
+  z-index: 24;
+}

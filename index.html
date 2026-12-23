@@ -52,7 +52,8 @@
   <link rel="stylesheet" href="css/card-dissolve.css?v=20261120Q">
   <link rel="stylesheet" href="css/deck-fx.css?v=20261120Q">
   <link rel="stylesheet" href="css/howto.css?v=20261127a">
-  <link rel="stylesheet" href="css/mobile.css?v=20261223b">
+  <link rel="stylesheet" href="css/battle-3d.css?v=20261223i">
+  <link rel="stylesheet" href="css/mobile.css?v=20261223h">
   <script>document.documentElement.classList.add('lm-pre');setTimeout(function(){document.documentElement.classList.remove('lm-pre')},900);window.addEventListener('pageshow',function(){document.documentElement.classList.remove('lm-pre')});</script>
 </head>
 <body>
@@ -302,6 +303,15 @@
       <section class="st-group" aria-labelledby="st-g-play">
         <h3 id="st-g-play">การเล่น</h3>
         <div class="st-card">
+          <div class="st-row">
+            <svg class="st-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l2.5-10h11L20 17H4z"/><path d="M2 19h20M8 12h8"/></svg>
+            <span class="st-text"><b>มุมมองหน้าแบทเทิล</b><small>เลือกมุมมองกระดานแบบ 2D (ดั้งเดิม) หรือ 3D (โต๊ะเฉียง)</small></span>
+            <div class="bof-view-switch is-settings" id="lb-setting-battle-view" role="group" aria-label="มุมมองหน้าแบทเทิล">
+              <button type="button" class="bof-view-switch-btn" data-view="2d" aria-pressed="false">2D</button>
+              <button type="button" class="bof-view-switch-btn" data-view="3d" aria-pressed="false">3D</button>
+            </div>
+          </div>
+          <div class="st-divider" aria-hidden="true"></div>
           <label class="st-row">
             <svg class="st-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>
             <span class="st-text"><b>สับการ์ดบนมือทุกเทิร์น</b><small>สลับลำดับการ์ดบนมือใหม่ทุกครั้งที่เริ่มเทิร์น</small></span>
@@ -1247,5 +1257,6 @@
   <script src="js/quests.js"></script>
   <script src="js/boss-tower.js?v=20261220l"></script>
   <script src="js/mobile.js?v=20261223a"></script>
+  <script src="js/battle-3d.js?v=20261223g"></script>
 </body>
 </html>

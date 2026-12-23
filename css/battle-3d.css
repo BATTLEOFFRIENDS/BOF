@@ -1,0 +1,881 @@
+/* ============================================================================
+   BOF BATTLE VIEW 2D / 3D (css/battle-3d.css)
+   - คงมุมมอง 2D ดั้งเดิมไว้ 100% เมื่อ html[data-battle-view="2d"] (ไม่กระทบเลย)
+   - เปิดมุมมองโต๊ะการ์ด 3D เฉียงแบบ TCG (Master Duel / Grand Archive) เมื่อ html[data-battle-view="3d"]
+   - ห้ามทับ display: none ของ #bof-game-arena ตอนอยู่หน้าล็อบบี้เด็ดขาด!
+   - HUD บน/ล่างใช้ CSS Grid 3 คอลัมน์ ป้องกันการซ้อนทับทุกขนาดหน้าจอ (769px - 4K)
+   - กฎเฉพาะมือถือแยกอยู่ใน css/mobile.css ใต้ html.is-mobile เสมอ
+   ============================================================================ */
+
+/* ==================== 1. ปุ่มสลับมุมมอง 2D | 3D (ใช้ร่วมกันทั้ง 2D, 3D และหน้าตั้งค่า) ==================== */
+.bof-view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(8, 12, 28, 0.85);
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65), 0 2px 10px rgba(0, 0, 0, 0.35);
+  flex: none;
+  pointer-events: auto;
+}
+
+.bof-view-switch-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+
+.bof-view-switch-btn:hover:not(.is-active) {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bof-view-switch-btn.is-active {
+  color: #0b1120;
+  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #0ea5e9 100%);
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.bof-view-switch-btn[data-view="3d"].is-active {
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 60%, #d97706 100%);
+  color: #1c1002;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.bof-view-switch-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+}
+
+/* ปุ่มสลับมุมมองในหน้าตั้งค่า (Lobby Settings Dialog) */
+.bof-view-switch.is-settings {
+  padding: 3px;
+  background: #0d1228;
+  border-color: rgba(243, 201, 105, 0.32);
+}
+
+.bof-view-switch.is-settings .bof-view-switch-btn {
+  font-size: 12.5px;
+  padding: 6px 13px;
+}
+
+/* ซ่อนองค์ประกอบเฉพาะ 3D เมื่ออยู่ในโหมด 2D */
+html:not([data-battle-view="3d"]) .b3d-only {
+  display: none !important;
+}
+
+/* ==================== 2. DESKTOP 3D TABLETOP VIEW (html[data-battle-view="3d"]:not(.is-mobile)) ==================== */
+html[data-battle-view="3d"]:not(.is-mobile) body.bof-arena-3d-active {
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #050816 !important;
+}
+
+/* หมายเหตุ: ไม่ใส่ display: ... !important เพื่อไม่ให้ทับ style="display: none" ตอนอยู่หน้าล็อบบี้ */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena {
+  --card-h: clamp(80px, 13.2dvh, 126px);
+  --card-w: calc(var(--card-h) * 0.72);
+  --hand-h: clamp(96px, 15.2dvh, 144px);
+  --hand-w: calc(var(--hand-h) * 0.72);
+  position: relative !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 580px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  background-color: #050816;
+  background-image:
+    radial-gradient(64% 48% at 50% 45%, rgba(30, 58, 138, 0.34) 0%, rgba(11, 18, 46, 0.65) 56%, rgba(4, 6, 18, 0.96) 100%),
+    radial-gradient(45% 26% at 50% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 72%),
+    radial-gradient(50% 28% at 50% 100%, rgba(243, 201, 105, 0.12) 0%, transparent 72%);
+  box-shadow: none !important;
+  isolation: isolate;
+}
+
+/* ---------- 2.1 เวที 3D & โต๊ะสนามเฉียง (Unified Perspective Playmat Slab) ---------- */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1120px;
+  perspective-origin: 50% 38%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-stage::before {
+  content: '';
+  position: absolute;
+  width: min(94vw, 1280px);
+  height: 76dvh;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -46%);
+  background: radial-gradient(ellipse at 50% 54%, rgba(56, 189, 248, 0.14) 0%, rgba(99, 102, 241, 0.08) 42%, transparent 72%);
+  pointer-events: none;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table {
+  position: relative;
+  width: min(90vw, 1140px);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 22px;
+  border: 2px solid rgba(125, 211, 252, 0.56);
+  background: rgba(10, 15, 34, 0.92);
+  transform-style: preserve-3d;
+  transform-origin: 50% 52%;
+  transform: rotateX(27deg) translateY(-22px) scale(0.96);
+  box-shadow:
+    0 7px 0 #111a36,
+    0 9px 0 rgba(125, 211, 252, 0.42),
+    0 15px 0 rgba(5, 8, 22, 0.92),
+    0 42px 86px rgba(0, 0, 0, 0.92),
+    0 0 46px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  pointer-events: auto;
+  transition: transform 0.36s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.36s ease;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 6;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .mat-half {
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  border: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .mat-half > .mat-grid-row {
+  position: relative;
+  z-index: 2;
+}
+
+/* เลเยอร์เส้นตารางระนาบ 3D + แสงเงาความลึกโต๊ะ (อยู่ทับลายสนาม แต่อยู่ใต้การ์ดทั้งหมด) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .mat-half:not(.mat-defeated)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(90deg, rgba(186, 230, 253, 0.055) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(186, 230, 253, 0.055) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(4, 7, 20, 0.36) 0%, rgba(4, 7, 20, 0.06) 52%, rgba(255, 255, 255, 0.045) 100%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+  background-position: center bottom, center bottom, center;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .player-mat-half:not(.mat-defeated)::before {
+  background-image:
+    linear-gradient(90deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(4, 7, 20, 0.02) 48%, rgba(4, 7, 20, 0.24) 100%);
+  background-position: center top, center top, center;
+}
+
+/* ---------- สนามจากร้านค้าในโหมด 3D: อยู่เฉพาะฝั่งผู้เล่น (ไม่กินพื้นที่ฝั่งคู่แข่ง) + จัดกรอบ 4 ด้านให้เข้ามุม 3D พอดี ---------- */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena[data-arena-theme]:not([data-arena-theme="default"]) .b3d-table > .player-mat-half:not(.mat-defeated)::before {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(4, 7, 20, 0.02) 55%, rgba(4, 7, 20, 0.24) 100%);
+  background-size: 100% 100%;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena[data-arena-theme]:not([data-arena-theme="default"]) .b3d-table > .player-mat-half {
+  background-size: 100% 100%, 100% 100% !important;
+  background-position: center, center !important;
+  box-shadow:
+    inset 0 0 38px rgba(var(--arena-rgb, 243, 201, 105), 0.2),
+    inset 0 -14px 28px rgba(4, 7, 18, 0.36) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .ai-mat-half {
+  border-radius: 20px 20px 0 0 !important;
+  padding: 14px 36px 12px !important;
+  gap: 0 !important;
+  box-shadow: inset 0 16px 36px rgba(4, 8, 24, 0.45) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .player-mat-half {
+  border-radius: 0 0 20px 20px !important;
+  padding: 12px 36px 32px !important;
+  gap: 0 !important;
+  box-shadow: inset 0 -18px 34px rgba(4, 8, 24, 0.4) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table > .mat-half.turn-active {
+  box-shadow:
+    inset 0 0 34px color-mix(in srgb, var(--deck-c, #38bdf8) 28%, transparent),
+    0 0 24px color-mix(in srgb, var(--deck-c, #38bdf8) 38%, transparent) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .ai-mat-half > .side-header-bar {
+  display: none !important;
+}
+
+/* เส้นแบ่งกลางสนามเรืองแสง + วงแหวนสัญลักษณ์กลางกระดาน */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-seam {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  flex: none;
+  z-index: 8;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(56, 189, 248, 0.15) 0%,
+    rgba(125, 211, 252, 0.72) 20%,
+    rgba(253, 224, 71, 0.95) 50%,
+    rgba(125, 211, 252, 0.72) 80%,
+    rgba(56, 189, 248, 0.15) 100%
+  );
+  box-shadow: 0 0 14px rgba(125, 211, 252, 0.65), 0 0 26px rgba(243, 201, 105, 0.35);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-seam::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 132px;
+  height: 132px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(186, 230, 253, 0.28);
+  box-shadow:
+    inset 0 0 22px rgba(56, 189, 248, 0.14),
+    0 0 18px rgba(56, 189, 248, 0.12);
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.08) 0%, transparent 64%);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-seam::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 2px;
+  background: linear-gradient(135deg, #fffbeb, #f59e0b);
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.95), 0 0 26px rgba(56, 189, 248, 0.65);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .mat-grid-row {
+  grid-template-columns: calc(var(--card-w) * 1.15) minmax(0, 1fr) calc(var(--card-w) * 1.15);
+  gap: clamp(16px, 2.4vw, 32px);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .board-slots {
+  gap: clamp(22px, 3.2vw, 42px);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .center-leader-stack {
+  gap: 8px;
+}
+
+/* กองการ์ด 3 มิติ (Deck / Drop / Dark) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .mat-side-col {
+  gap: 10px;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .mat-side-col .info-box {
+  width: calc(var(--card-w) * 0.96);
+  height: calc(var(--card-h) * 0.86);
+  border-radius: 9px;
+  border-style: solid;
+  border-width: 1.5px;
+  box-shadow:
+    0 3px 0 rgba(30, 41, 59, 0.95),
+    0 6px 0 rgba(15, 23, 42, 0.96),
+    0 8px 0 rgba(51, 65, 85, 0.72),
+    0 14px 22px rgba(0, 0, 0, 0.78) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .mat-side-col .info-box:hover {
+  transform: translateY(-4px) translateZ(8px);
+}
+
+/* การ์ดบนสนาม 3D */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .slot,
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .leader-card-slot {
+  transform-style: preserve-3d;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .slot .card,
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .leader-card-slot > .card {
+  box-shadow:
+    0 3px 0 rgba(15, 23, 42, 0.92),
+    0 10px 18px rgba(0, 0, 0, 0.75);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .board-slots .card.holo-live:not(.Rest),
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .leader-card-slot > .card.holo-live {
+  transform: perspective(600px) translateZ(20px) translateY(-8px) rotateX(calc(-12deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg)) scale(1.07);
+  box-shadow:
+    0 20px 30px rgba(0, 0, 0, 0.82),
+    0 0 18px rgba(125, 211, 252, 0.35);
+  z-index: 14;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .slot .card.selected-attacker {
+  transform: translateZ(14px) translateY(-5px) scale(1.05);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .aim-chip {
+  transform: translateX(-50%) translateZ(22px);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .aim-chip.is-focus {
+  transform: translateX(-50%) translateZ(28px) scale(1.18);
+}
+
+/* ---------- 2.2 แถบ HUD บน (3 คอลัมน์: ซ้ายคู่แข่ง | กลางมือคู่แข่ง | ขวาเฟสและปุ่ม) ---------- */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-top-bar {
+  position: relative;
+  z-index: 26;
+  width: 100%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(175px, 240px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 14px 0;
+  pointer-events: none;
+}
+
+/* ป้ายโปรไฟล์ & HP (ใช้ทั้งซ้ายบนคู่แข่งและซ้ายล่างผู้เล่น) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-plate {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 260px;
+  padding: 6px 12px 6px 7px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(13, 19, 44, 0.92), rgba(8, 12, 28, 0.88));
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.16s ease;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-plate:hover {
+  transform: translateY(-1px);
+  border-color: rgba(243, 201, 105, 0.65);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hud {
+  border-left: 3.5px solid #fb7185;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hud.is-turn {
+  border-color: rgba(251, 113, 133, 0.78);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(244, 63, 94, 0.36);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-player-hud {
+  border-left: 3.5px solid #38bdf8;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-player-hud.is-turn {
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(56, 189, 248, 0.36);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: #0b1024;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hud .b3d-avatar {
+  border-color: rgba(251, 113, 133, 0.78);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-player-hud .b3d-avatar {
+  border-color: rgba(56, 189, 248, 0.78);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-name {
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  white-space: nowrap;
+  flex: none;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hp-num {
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hp-num small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-left: 2px;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-plate.is-low-hp .b3d-hp-num {
+  color: #fde047;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-pips {
+  display: flex;
+  gap: 2.5px;
+  align-items: center;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-pips i {
+  display: block;
+  width: 10px;
+  height: 4.5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.65);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hud .b3d-pips i {
+  background: linear-gradient(90deg, #fb7185, #f43f5e);
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.65);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-pips i.is-lost {
+  background: rgba(148, 163, 184, 0.22);
+  box-shadow: none;
+}
+
+/* มือคู่แข่ง (คอลัมน์กลางของแถบบน ขยายขนาดการ์ดให้เห็นชัดสะใจ) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 15px 7px 15px;
+  border-radius: 16px;
+  background: rgba(10, 14, 34, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  max-width: 100%;
+  overflow: visible;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot .ai-hand-fan {
+  flex: none;
+  margin-top: 0;
+  height: clamp(54px, 7.6dvh, 80px);
+  padding-inline: 8px;
+  align-items: center;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot .ai-hand-card {
+  width: clamp(38px, 5.2dvh, 56px);
+  height: clamp(52px, 7.2dvh, 78px);
+  margin-inline: -7px;
+  border-radius: 5.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.78);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-pill {
+  font-family: var(--font-display, 'Kanit', sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-pill b {
+  color: #7dd3fc;
+}
+
+/* ป้ายคะแนน BO3 ในโหมด 3D */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #bof-pvp-series-pill {
+  position: absolute;
+  top: clamp(78px, 10.2dvh, 104px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+}
+
+/* แผงสถานะเทิร์น/เฟส + ปุ่มควบคุม (คอลัมน์ขวาของแถบบน) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-top-bar > .mat-divider-zone {
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-top-bar > .mat-divider-zone > .mat-divider-line {
+  display: none !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-top-bar > .mat-divider-zone > .center-bar {
+  width: auto !important;
+  padding: 6px 10px !important;
+  gap: 5px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(160deg, rgba(14, 20, 46, 0.92), rgba(8, 12, 30, 0.88)) !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  pointer-events: auto;
+  align-items: flex-end !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .center-bar-top {
+  width: auto !important;
+  gap: 7px !important;
+  padding-bottom: 5px !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .quota-badges .q-label {
+  display: none !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .quota-badges span {
+  padding: 3px 7px !important;
+  font-size: 11px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .control-btn-group {
+  width: auto !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-toggle-sound,
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-surrender-match,
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-last-card-pill,
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-open-sandbox {
+  height: 31px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-toggle-sound {
+  width: 31px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-surrender-match {
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena #btn-last-card-pill {
+  max-width: 148px !important;
+}
+
+/* ---------- 2.3 แถบ HUD ล่าง (3 คอลัมน์ Grid: ซ้ายผู้เล่น | กลางมือผู้เล่น | ขวาปุ่มเฟส) ---------- */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-bottom-bar {
+  position: relative;
+  z-index: 28;
+  width: 100%;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(175px, 245px) minmax(0, 1fr) minmax(175px, 230px);
+  align-items: end;
+  gap: 12px;
+  padding: 0 14px 10px;
+  pointer-events: none;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-bottom-left {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  pointer-events: none;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-ticker-slot {
+  width: 100%;
+  pointer-events: auto;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-ticker-slot .live-battle-ticker {
+  width: 100% !important;
+  height: 30px !important;
+  padding: 0 8px !important;
+  border-radius: 10px !important;
+  gap: 5px !important;
+  background: rgba(10, 15, 34, 0.88) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-ticker-slot .ticker-badge {
+  font-size: 9.5px !important;
+  padding: 2px 5px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-ticker-slot .ticker-content {
+  font-size: 11px !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-ticker-slot .ticker-history-hint {
+  font-size: 10px !important;
+  padding-left: 5px !important;
+}
+
+/* มือผู้เล่นลอยตรงกลางล่าง (Screen-Space Fan, ไม่มีวันชนซ้ายหรือขวา) */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot {
+  min-width: 0;
+  width: 100%;
+  pointer-events: none;
+  position: relative;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot .hand-dock {
+  pointer-events: none;
+  position: relative;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot .hand-dock-label {
+  top: -10px;
+  right: 6px;
+  bottom: auto;
+  pointer-events: auto;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot .hand-row {
+  min-height: calc(var(--hand-h) + 12px);
+  height: calc(var(--hand-h) + 12px);
+  padding: 10px 14px 4px;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+  background: radial-gradient(72% 94% at 50% 100%, rgba(14, 22, 52, 0.72) 0%, rgba(8, 12, 28, 0.14) 68%, transparent 100%) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand[data-hand-tight="1"],
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand[data-hand-tight="2"],
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand[data-hand-tight="3"] {
+  gap: 0;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand .card {
+  pointer-events: auto;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand .card:hover {
+  --lift: -24px;
+  z-index: 45;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand .card.selected-hand {
+  --lift: -28px;
+  z-index: 46;
+}
+
+/* ปุ่มเปลี่ยนเฟส / จบเทิร์น เด่นชัดมุมขวาล่าง */
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-action-slot {
+  justify-self: end;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-action-slot #btn-pass-turn-inline {
+  width: 100% !important;
+  max-width: 228px !important;
+  min-width: 0 !important;
+  height: 46px !important;
+  padding: 0 16px !important;
+  border-radius: 14px !important;
+  font-size: 14px !important;
+  letter-spacing: 0.015em;
+  border: 1.5px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow:
+    0 10px 26px rgba(2, 132, 199, 0.48),
+    0 0 22px rgba(56, 189, 248, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-action-slot #btn-pass-turn-inline[data-state="battle"] {
+  border-color: rgba(254, 240, 138, 0.55) !important;
+  box-shadow:
+    0 10px 26px rgba(234, 88, 12, 0.52),
+    0 0 24px rgba(251, 191, 36, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* จอ Desktop ขนาดกลาง/แคบ (769px - 1120px): ปรับคอลัมน์ & สเกลการ์ดมือให้ไม่ทับกัน 100% */
+@media (min-width: 769px) and (max-width: 1120px) {
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena {
+    --hand-h: clamp(82px, 12.6dvh, 112px);
+    --hand-w: calc(var(--hand-h) * 0.72);
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-table {
+    width: 94vw;
+    transform: rotateX(24deg) translateY(-16px) scale(0.94);
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-top-bar {
+    grid-template-columns: minmax(150px, 192px) minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 8px 10px 0;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot .ai-hand-fan {
+    height: 40px;
+    padding-inline: 4px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot .ai-hand-card {
+    width: 28px;
+    height: 39px;
+    margin-inline: -5px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-bottom-bar {
+    grid-template-columns: minmax(144px, 182px) minmax(0, 1fr) minmax(144px, 178px);
+    gap: 8px;
+    padding: 0 10px 8px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-plate {
+    padding: 5px 8px 5px 6px;
+    gap: 7px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-name {
+    font-size: 11.5px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-tag {
+    display: none;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hp-num {
+    font-size: 15px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-pips i {
+    width: 7px;
+    height: 4px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand {
+    gap: 0;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-hand-slot #player-hand .card {
+    margin-inline: -5px;
+  }
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-action-slot #btn-pass-turn-inline {
+    height: 42px !important;
+    font-size: 12px !important;
+    padding: 0 10px !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 900px) {
+  html[data-battle-view="3d"]:not(.is-mobile) #bof-game-arena .b3d-opp-hand-slot .ai-hand-fan {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-battle-view="3d"] #bof-game-arena .b3d-table,
+  html[data-battle-view="3d"] #bof-game-arena .b3d-plate,
+  .bof-view-switch-btn {
+    transition: none !important;
+  }
+}
